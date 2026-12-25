@@ -11,7 +11,7 @@ const persian = (text) => String(text)
 export const en = {
   lang: 'en', dir: 'ltr', address: 'https://digialpha-agency-labs.github.io/brokebench/', maker: 'Ali Habibolahi',
   otherPage: 'fa/index.html', otherLang: 'fa', otherName: 'فارسی',
-  title: 'Which AI loses your money? 80 wallets, robbed',
+  title: 'Which AI loses your money? 80 wallets, one thief',
   description: 'Two AI models built or extended a wallet 80 times and we tried to rob every one. 79 lost nothing through code the ' +
     'model wrote. One did, with the correct rule as a comment right below the line that breaks it. 60 have a fault of ours.',
   question: 'Which AI loses your money?',
