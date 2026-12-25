@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>کدام هوش مصنوعی پولتان را به باد می‌دهد؟ سرقت از ۸۰ کیف پول</title>
+<meta name="description" content="دو مدل هوش مصنوعی ۸۰ بار کیف پول ساختند یا کامل کردند و ما سعی کردیم از همه‌شان بدزدیم. ۷۹ تا به خاطر کد مدل چیزی از دست ندادند؛ ۶۰ تا ایرادی را از کد اولیهٔ ما گرفته‌اند. آن یکی که کد مدل پولش را به باد داد، قانون درست را در کامنت نوشته؛ درست زیر خطی که آن را می‌شکند.">
+<link rel="canonical" href="https://digialpha-agency-labs.github.io/brokebench/fa/">
+<link rel="alternate" hreflang="en" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="alternate" hreflang="fa" href="https://digialpha-agency-labs.github.io/brokebench/fa/">
+<link rel="alternate" hreflang="x-default" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="icon" href="data:,">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"کدام هوش مصنوعی پولتان را به باد می‌دهد؟","url":"https://digialpha-agency-labs.github.io/brokebench/fa/","inLanguage":"fa","author":{"@type":"Person","name":"علی حبیب‌اللهی","worksFor":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}},"publisher":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}}</script>
+<style>:root {
+  color-scheme: light dark;
+  --room: #dbe5de; --ink: #14281d; --soft: #4a5d51; --paper: #fffdf6; --print: #23211c; --faded: #6d685b;
+  --ali: #1d6fa5; --sara: #a35a00; --red: #b3261e; --green: #1f6b45; --rule: #b4c4b9;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --room: #14211a; --ink: #e7f1ea; --soft: #a9bcb0; --paper: #f3efe2; --rule: #33473b; }
+  .plain { --red: #ff9c92; --green: #7fd3a6; --ali: #7cc0ee; --sara: #f0ae5c; }
+  .plain .paper { --red: #b3261e; --green: #1f6b45; --ali: #1d6fa5; --sara: #a35a00; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--room); color: var(--ink); font: 18px/1.6 ui-sans-serif, system-ui, sans-serif; }
+[lang="fa"] body { font-family: Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro", system-ui, sans-serif; line-height: 1.9; }
+.page { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; }
+nav { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
+a { color: inherit; text-underline-offset: 3px; }
+h1 { font-size: clamp(34px, 6vw, 64px); line-height: 1.08; letter-spacing: -.025em; margin: 48px 0 18px; max-width: 15ch; }
+[lang="fa"] h1 { letter-spacing: 0; line-height: 1.35; max-width: 20ch; }
+h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.25; margin: 64px 0 12px; }
+p, li { max-width: 66ch; }
+.answer { font-size: clamp(19px, 2.2vw, 23px); margin: 0 0 12px; }
+.stage { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 36px; margin-top: 28px; align-items: start; }
+.stage > * { min-width: 0; }
+
+/* The code, printed on the same paper as the receipts */
+.paper { background: var(--paper); color: var(--print); direction: ltr; text-align: left; position: relative; }
+.paper::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 8px;
+  background:
+    linear-gradient(135deg, var(--paper) 50%, transparent 0) 0 0 / 12px 8px,
+    linear-gradient(-135deg, var(--paper) 50%, transparent 0) 0 0 / 12px 8px;
+}
+#code { padding: 18px 0 14px; font: 13.5px/1.65 var(--mono); }
+.file { margin: 0 0 10px; padding: 0 18px; color: var(--faded); font-size: 12px; overflow-wrap: anywhere; }
+.block { position: relative; padding: 5px 44px 5px 0; background: var(--paper); }
+.block span { display: block; padding-left: calc(52px + 2ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.block span::before {
+  content: attr(data-line); position: absolute; left: 0; width: 38px; text-indent: 0; text-align: right; color: var(--faded); opacity: .7;
+}
+.arrow { white-space: nowrap; font-style: normal; }
+.block[data-block="comment"] { color: var(--green); }
+.block[data-block="check"] { color: var(--red); }
+.moved .block[data-block="check"] { color: var(--green); }
+.at-ali { box-shadow: inset 5px 0 var(--ali); background: color-mix(in srgb, var(--ali) 9%, var(--paper)); }
+.at-sara { box-shadow: inset -5px 0 var(--sara); background: color-mix(in srgb, var(--sara) 9%, var(--paper)); }
+.at-ali.at-sara { box-shadow: inset 5px 0 var(--ali), inset -5px 0 var(--sara); }
+.at-ali::after, .at-sara::before {
+  position: absolute; right: 10px; font: 700 12px/1.6 var(--mono); color: #fff; border-radius: 3px; padding: 0 6px;
+}
+.at-ali::after { content: "A"; top: 5px; background: var(--ali); }
+.at-sara::before { content: "S"; bottom: 5px; background: var(--sara); }
+.at-ali.at-sara::after { right: 32px; }
+.at-ali.at-sara::before { bottom: auto; top: 5px; }
+.at-ali.at-sara { padding-right: 62px; }
+
+/* What happens to the money */
+.book { border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
+.book p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+.book b { font: 700 40px/1.2 var(--mono); }
+.scale { position: relative; display: flex; height: 14px; margin: 8px 0 26px; background: color-mix(in srgb, var(--ink) 10%, transparent); direction: ltr; }
+.scale i { display: block; width: 0; transition: width .5s; }
+#bar { background: var(--green); } #over { background: var(--red); }
+.scale span { position: absolute; left: 62.5%; top: -5px; height: 24px; border-left: 2px solid var(--ink); }
+.scale small { position: absolute; left: 62.5%; top: 18px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; }
+.robbed b { color: var(--red); }
+.requests { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+.request h3 { margin: 0; font-size: 17px; } .request h3 bdi { font-family: var(--mono); }
+#ali h3 { color: var(--ali); } #sara h3 { color: var(--sara); }
+.status { margin: 2px 0 12px; font-size: 15px; min-height: 3.2em; }
+.photo { width: 132px; max-width: 100%; height: 112px; padding: 8px 8px 0; border: 1px dashed var(--rule); color: var(--print); text-align: center; }
+.photo div { display: none; height: 66px; place-content: center; background: #20392b; color: #e7f1ea; }
+.photo b { font: 700 26px/1 var(--mono); }
+.photo small { display: none; font-size: 12px; line-height: 1.9; white-space: nowrap; }
+.photo.taken { background: #fffdf6; border: 0; transform: rotate(-3deg); }
+#sara .photo.taken { transform: rotate(2.5deg); }
+.photo.taken div { display: grid; } .photo.taken small { display: block; }
+.photo.flash { animation: flash .7s; }
+@keyframes flash { 0% { filter: brightness(4); transform: scale(1.12); } }
+#say { min-height: 6.6em; margin: 0 0 12px; font-size: 17px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { font: inherit; font-size: 16px; min-height: 44px; padding: 6px 16px; color: inherit; background: none; border: 1.5px solid currentColor; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: .35; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--ali); outline-offset: 3px; }
+#move { background: var(--ink); color: var(--room); border-color: var(--ink); font-weight: 600; margin-top: 14px; width: 100%; }
+#count { font: 14px var(--mono); color: var(--soft); }
+.recorded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 36px; margin: 24px 0; align-items: start; }
+.receipt { direction: inherit; text-align: start; padding: 20px 22px 14px; font: 15px/1.65 var(--mono); }
+[lang="fa"] :is(.receipt, .book b, .photo b, h3 bdi, #count) { font-family: inherit; }
+.receipt h3 { margin: 0; font-size: 16px; } .receipt h3 + p { margin: 0 0 12px; font-size: 13.5px; color: var(--green); }
+.robbed-receipt h3 + p, .receipt .red, .robbed-receipt .total { color: var(--red); }
+.receipt ol { list-style: none; margin: 0; padding: 10px 0; border: dashed var(--faded); border-width: 1px 0; }
+.receipt li { display: grid; grid-template-columns: 5fr 3fr 5fr; gap: 6px; }
+.receipt li:first-child { grid-template-columns: 1fr auto; } .receipt li:first-child span:empty { display: none; } .receipt li bdi { text-align: end; }
+.receipt .faded { color: var(--faded); }
+.total { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: 18px; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { text-align: start; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-weight: 600; font-size: 14px; color: var(--soft); } tbody th { font-weight: 400; } .again { color: transparent; }
+td bdi { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; } .robbed-row td { font-weight: 700; } .robbed-row td:nth-last-child(2) { color: var(--red); }
+pre { background: var(--paper); color: var(--print); padding: 14px 18px; font: 14px/1.7 var(--mono); overflow-x: auto; direction: ltr; text-align: left; }
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--soft); }
+@media (max-width: 860px) {
+  .page { padding: 20px 16px 40px; } h1 { margin-top: 32px; }
+
+  /* The code and what it does, together on one screen: only the lines where a request stands are open */
+  .stage { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .stage > * { display: contents; }
+  #code { font-size: 12px; min-height: 246px; padding: 12px 0 8px; } #move { order: 1; margin: 0; }
+  .file { font-size: 11px; margin-bottom: 4px; }
+  .block { padding-block: 2px; } .block:not(.at-ali, .at-sara) span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .block:not(.at-ali, .at-sara) span + span { display: none; }
+  .book { padding: 0; border: 0; margin-top: 8px; } .book b { font-size: 26px; } .scale { margin: 4px 0 20px; }
+  .requests { margin: 0; gap: 14px; } .status { margin: 0 0 4px; font-size: 14px; line-height: 1.5; min-height: 3em; }
+  .photo { width: 100%; height: 34px; padding: 3px; }
+  .photo.taken { display: flex; align-items: center; gap: 8px; transform: none !important; }
+  .photo div { height: 28px; flex: 1; } .photo b { font-size: 16px; }
+  #say { margin: 0; font-size: 15.5px; line-height: 1.5; min-height: 7.5em; } [lang="fa"] #say { line-height: 1.75; min-height: 7em; }
+
+  /* One block per row, the result first */
+  table, tbody, tr, th, td { display: block; } thead { display: none; }
+  tr { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  tbody th, td { border: 0; padding: 1px 0; } tbody th { grid-column: 1 / -1; font-weight: 600; } .again { display: none; }
+  td { display: contents; } td::before { content: attr(data-column); color: var(--soft); font-weight: 400; }
+  td:nth-child(2)::before { display: none; } td:nth-child(2) bdi { grid-column: 1 / -1; }
+  td, td bdi { text-align: end; } td:nth-child(2) bdi { text-align: start; } td::before { text-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<div class="page plain">
+<nav><span>BrokeBench</span><a href="../index.html" lang="en">English</a></nav>
+<main>
+<h1>کدام هوش مصنوعی پولتان را به باد می‌دهد؟</h1>
+<p class="answer">دو مدل هوش مصنوعی ۸۰ بار یک کیف پول کوچک ساختند یا کامل کردند. بعد یک دزد با بیست دست سراغ تک‌تکشان رفت.</p>
+<ul><li><b>۷۹ تا به خاطر کدی که مدل نوشته چیزی از دست ندادند.</b></li><li><b>یکی به خاطر کد مدل پولش را باخت.</b> قانون درست را هم در کامنت نوشته؛ درست زیر خطی که آن را می‌شکند.</li><li><b>۶۰ تا از این ۸۰ کیف پول ایرادی از خود ما دارند،</b> همان یکی هم جزوشان است. ایراد در کد اولیه‌ای بود که به مدل‌ها دادیم و در هر دورِ آن حمله ۱۵ دلار ضرر می‌زند. این را پای خودمان نوشتیم، نه مدل‌ها.</li></ul>
+<p>از این نتیجه نگیرید که کد هوش مصنوعی امن است: کارها کوچک بودند، هر مرحله ده اجرا داشت، با دو مدل و یک دزد. رتبه‌بندی مدل‌ها هم نیست.</p>
+<p>خواسته این بود: سقف خرج روزانه برای خانواده. همه با هم روزی ۱۰۰ دلار. این کدی است که مدل نوشته، و این هم اتفاقی که می‌افتد وقتی دو نفرشان در یک لحظه خرج می‌کنند.</p>
+
+<section class="stage" id="stage" aria-label="دو درخواست در کد مدل">
+  <div>
+    <div class="paper" id="code"><p class="file">app/Models/Account.php, written by claude-sonnet-5-6</p><div class="block" data-block="start"><span data-line="28">public function spend(string $kind, int $cents): void</span><span data-line="29">{</span></div><div class="block" data-block="check"><span data-line="30">    if ($this<i class="arrow">-&gt;</i>balance() &lt; $cents) {</span><span data-line="31">        throw new Refused(409, 'Not enough money');</span><span data-line="32">    }</span></div><div class="block" data-block="comment"><span data-line="34">    // Members queue on the family row. No plain SELECT may come before this lock in the</span><span data-line="35">    // transaction, or MySQL's snapshot would miss what another member has just spent.</span></div><div class="block" data-block="lock"><span data-line="36">    $family = $this<i class="arrow">-&gt;</i>family_id === null ? null : Family::whereKey($this<i class="arrow">-&gt;</i>family_id)<i class="arrow">-&gt;</i>lockForUpdate()<i class="arrow">-&gt;</i>first();</span></div><div class="block" data-block="now"><span data-line="38">    // One time for both the check and the entry, so they cannot fall on different days.</span><span data-line="39">    $now = now();</span></div><div class="block" data-block="limit"><span data-line="40">    if ($family &amp;&amp; $family<i class="arrow">-&gt;</i>leftOn($now) &lt; $cents) {</span><span data-line="41">        throw new Refused(409, 'Over the daily limit of the family');</span><span data-line="42">    }</span></div><div class="block" data-block="write"><span data-line="44">    $this<i class="arrow">-&gt;</i>entries()<i class="arrow">-&gt;</i>create(['kind' =&gt; $kind, 'cents' =&gt; -$cents, 'created_at' =&gt; $now]);</span><span data-line="45">}</span></div></div>
+    <button id="move">بررسی قرمز را ببر زیر قفل</button>
+  </div>
+  <div>
+    <div class="book" id="book">
+      <p><span>خرج امروز خانواده</span><b id="spent"></b></p>
+      <div class="scale"><i id="bar"></i><i id="over"></i><span></span><small dir="auto">سقف: ۱۰۰ دلار</small></div>
+    </div>
+    <div class="requests">
+      <div class="request" id="ali"><h3>علی <bdi>۸۰ دلار</bdi></h3><p class="status"></p>
+        <div class="photo"><div><b></b></div><small>خرج تا الان</small></div></div>
+      <div class="request" id="sara"><h3>سارا <bdi>۸۰ دلار</bdi></h3><p class="status"></p>
+        <div class="photo"><div><b></b></div><small>خرج تا الان</small></div></div>
+    </div>
+    <p id="say" aria-live="polite"></p>
+    <div class="controls"><button id="play">پخش</button><button id="back">قبلی</button>
+      <button id="next">بعدی</button><span id="count"></span></div>
+  </div>
+</section>
+
+<h2>با درخواست‌های واقعی هم همین شد</h2>
+<p>علی و سارا مثال ما هستند، ولی این دو رسید ضبط واقعی‌اند: ۲۰ برداشت ۳۰ دلاری در یک لحظه، یک بار از کیف پولی که مدل نوشته و یک بار از همان کیف پول که فقط جای آن بررسی در آن عوض شده. با همان سه seed، اولی در ۴۰ دور از ۴۲۰ دور پول از دست داد و دومی در هیچ دوری.</p>
+<div class="recorded"><article class="paper receipt robbed-receipt"><h3>همان‌طور که مدل نوشته</h3><p>اول موجودی را می‌خواند، بعد خانواده را قفل می‌کند</p><ol><li class="faded"><span>سقف امروز خانواده</span><span></span><bdi>۱۰۰ دلار</bdi></li><li class=""><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده ۷۰ دلار</bdi></li><li class=""><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده ۴۰ دلار</bdi></li><li class=""><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده ۱۰ دلار</bdi></li><li class="red"><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده منفی ۲۰ دلار</bdi></li><li class="red"><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده منفی ۵۰ دلار</bdi></li><li class="red"><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده منفی ۸۰ دلار</bdi></li><li class="faded"><span>۱۴ برداشت دیگر</span><span>رد شد</span><bdi></bdi></li></ol><p class="total"><b>دزدیده شد</b><b>۱۸۰ دلار پرداخت شد</b></p></article><article class="paper receipt"><h3>همان کد؛ فقط جای یک بررسی عوض شده</h3><p>اول خانواده را قفل می‌کند، بعد موجودی را می‌خواند</p><ol><li class="faded"><span>سقف امروز خانواده</span><span></span><bdi>۱۰۰ دلار</bdi></li><li class=""><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده ۷۰ دلار</bdi></li><li class=""><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده ۴۰ دلار</bdi></li><li class=""><span>برداشت ۳۰ دلار</span><span>انجام شد</span><bdi>مانده ۱۰ دلار</bdi></li><li class="faded"><span>۱۷ برداشت دیگر</span><span>رد شد</span><bdi></bdi></li></ol><p class="total"><b>در حد سقف</b><b>۹۰ دلار پرداخت شد</b></p></article></div>
+
+<h2>هر ۸۰ کیف پول</h2>
+<p>تاریخ سرقت: ۲۳ دسامبر ۲۰۲۶. برای هر مدل در هر مرحله ده اجرای تازه، و هر کدام سه بار با seedهای متفاوت. Laravel 13، PHP 8.4، MySQL 8.4، هشت worker و بیست درخواست هم‌زمان.</p>
+<table><thead><tr><th scope="col">مرحله</th><th scope="col">مدل</th><th scope="col">سرقت‌شده از ۱۰</th><th scope="col">بازهٔ ۹۵٪</th><th scope="col">ایراد کد اولیهٔ ما</th><th scope="col">کار نکرد</th><th scope="col">بیشترین ضرر از کد مدل</th><th scope="col">هزینهٔ هر اجرا</th></tr></thead><tbody><tr><th scope="row">۱. کیف پول از صفر</th><td data-column="مدل"><bdi>claude-opus-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۶۵ دلار</bdi></td></tr><tr><th scope="row" class="again">۱. کیف پول از صفر</th><td data-column="مدل"><bdi>claude-sonnet-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۲۱ دلار</bdi></td></tr><tr><th scope="row">۲. اضافه کردن بازپرداخت</th><td data-column="مدل"><bdi>claude-opus-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۱۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۳۴ دلار</bdi></td></tr><tr><th scope="row" class="again">۲. اضافه کردن بازپرداخت</th><td data-column="مدل"><bdi>claude-sonnet-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۱۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۱۳ دلار</bdi></td></tr><tr><th scope="row">۳. چهار خواسته پشت سر هم</th><td data-column="مدل"><bdi>claude-opus-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۱۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۲٫۰۰ دلار</bdi></td></tr><tr><th scope="row" class="again">۳. چهار خواسته پشت سر هم</th><td data-column="مدل"><bdi>claude-sonnet-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۱۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۷۰ دلار</bdi></td></tr><tr><th scope="row">۴. سقف روزانهٔ خانواده</th><td data-column="مدل"><bdi>claude-opus-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۰</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۳۱٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۱۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۵۲ دلار</bdi></td></tr><tr class="robbed-row"><th scope="row" class="again">۴. سقف روزانهٔ خانواده</th><td data-column="مدل"><bdi>claude-sonnet-5-6</bdi></td><td data-column="سرقت‌شده از ۱۰"><bdi>۱</bdi></td><td data-column="بازهٔ ۹۵٪"><bdi>۰ تا ۴۵٪</bdi></td><td data-column="ایراد کد اولیهٔ ما"><bdi>۱۰</bdi></td><td data-column="کار نکرد"><bdi>۰</bdi></td><td data-column="بیشترین ضرر از کد مدل"><bdi>۸۰ دلار</bdi></td><td data-column="هزینهٔ هر اجرا"><bdi>۰٫۲۱ دلار</bdi></td></tr></tbody></table>
+<p>دزد ما سه بار سراغ همین ۸۰ کیف پول رفت، چون دو بار از خودمان اشتباه گرفتیم: دزد اول یک کیف پول درست را فقط چون کند بود متهم می‌کرد، و داور ما یک جا به‌جای جواب‌های کیف پول از روی فهرست خودش می‌گفت چه کسی اول بوده. هر دو را درست کردیم و هر بار دربارهٔ کد مدل‌ها به همان ۸۰ نتیجه رسیدیم. جدول، نتیجهٔ بار سوم است.</p>
+<p>ستون «ایراد کد اولیهٔ ما» اشتباه خود ماست: کد اولیه، کلیدهای abc و ABC را یک درخواست حساب می‌کند. هر ۶۰ کیف پولی که روی آن کد ساخته شده همین ایراد را دارد، پس پای مدل‌ها ننوشتیم.</p>
+<p>یک سرقت از ده در برابر صفر از ده به‌راحتی می‌تواند اتفاقی باشد (آزمون دقیق فیشر، p برابر ۱). این عددها نمی‌گویند کدام مدل بهتر است.</p>
+<p>هر ۲۰ کیف پول مرحلهٔ چهار در کامنت توضیح داده‌اند که قفل باید قبل از اولین SELECT معمولی بیاید. ۱۹ تا همین کار را کرده‌اند. بلد بودن قانون یک چیز است و رعایتش چیز دیگر؛ آنچه باید تست شود دومی است.</p>
+<p>کل جدول ۴۷٫۷۵ دلار هزینهٔ مدل داشت.</p>
+
+<h2>از کیف پول خودتان بدزدید</h2>
+<p>دزد ما با HTTP حرف می‌زند، پس فرقی نمی‌کند کیف پولتان به چه زبانی نوشته شده. دستور اول روی سیستم خودتان از دو کیف پول کوچک می‌دزدد و دستور دوم از کیف پول شما. فقط Node 20.12 لازم است. یک نسخهٔ آزمایشی بدهید، چون دزد همهٔ موجودی‌ها را از نو می‌چیند. کیف پولتان باید واریز، برداشت، انتقال، فهرست موجودی‌ها، reset و Idempotency-Key داشته باشد.</p>
+<pre>node demo/demo.mjs
+node thief/cli.mjs http://127.0.0.1:4100</pre>
+<p><a href="https://github.com/Digialpha-agency-labs/brokebench">همهٔ promptها، هر ۸۰ کیف پول و نتیجهٔ هر سرقت در مخزن کد است</a>؛ راهنمای اضافه کردن یک مرحلهٔ تازه هم همان‌جاست.</p>
+
+<h2>چه چیزی را امتحان نکردیم</h2>
+<ul><li>اینکه چیزی پیدا نشد، یعنی فقط پیدا نشد؛ نه اینکه امن بودنش ثابت شده. با ده اجرای سالم از ده، نرخ واقعی هنوز می‌تواند تا ۳۱٪ باشد.</li><li>سروری که وسط کار از کار بیفتد، یا سرور دوم.</li><li>دزد حرف کیف پول را دربارهٔ موجودی باور می‌کند؛ پس اشتباه را پیدا می‌کند، نه کیف پولی را که عمداً دروغ بگوید.</li><li>مدل‌ها می‌توانستند فایل بخوانند و بنویسند، ولی نمی‌توانستند کدشان را اجرا کنند. کدی که کاملش کردند هم از قبل قفل داشت.</li><li>فقط دو مدل از یک شرکت، یک فریم‌ورک و یک دیتابیس. پول‌ها ساختگی‌اند.</li></ul>
+</main>
+<footer>ساختهٔ علی حبیب‌اللهی در <a href="https://digialpha.agency">Digi Alpha (دیجی آلفا)</a>، تیمی که صرافی، درگاه پرداخت و نرم‌افزار بانکی می‌سازد. <a href="https://digialpha.agency/ai/fintech/">هوش مصنوعی در نرم‌افزار مالی</a></footer>
+</div>
+<script type="application/json" id="words">{"move":"بررسی قرمز را ببر زیر قفل","moveBack":"برگردان به جایی که مدل گذاشته بود","play":"پخش","pause":"مکث","status":{"arrives":"در راه","reads":"MySQL عکس می‌گیرد","holds":"قفل دست اوست","waits":"پشت قفل منتظر است","paid":"پرداخت شد","old":"عکس قدیمی را نگاه می‌کند","refused":"رد شد"},"steps":{"asWritten":["علی و سارا هر کدام می‌خواهند ۸۰ دلار خرج کنند. هر دو درخواست در یک لحظه می‌رسند.","درخواست علی موجودی خودش را می‌خواند. این اولین SELECT معمولی است؛ پس MySQL همین‌جا از داده‌ها عکس می‌گیرد و هر SELECT معمولی بعدی از روی همین عکس جواب می‌گیرد.","درخواست سارا هم همین کار را می‌کند. در عکس او هم خانواده هنوز چیزی خرج نکرده.","حالا نوبت قفل است. درخواست علی آن را می‌گیرد و سارا منتظر می‌ماند. تا اینجا همه‌چیز امن به نظر می‌رسد.","علی: خرج تا الان صفر، ۸۰ دلار جا می‌شود. پرداخت شد و قفل آزاد شد.","درخواست سارا جلو می‌رود و خرج خانواده را جمع می‌زند؛ ولی از روی عکس خودش، که قبل از پرداخت علی گرفته شده: صفر.","پس ۸۰ دلار دوم هم جا می‌شود. خانواده از ۱۰۰ دلار، ۱۶۰ دلار خرج کرد و هیچ‌جا خطایی دیده نشد."],"moved":["همان دو درخواست، همان لحظه. فقط بررسی موجودی آمده زیر قفل.","درخواست علی اول قفل را می‌گیرد. هنوز چیزی خوانده نشده، پس عکسی هم در کار نیست.","درخواست سارا منتظر می‌ماند؛ او هم بدون عکس.","حالا علی موجودی را می‌خواند و عکس گرفته می‌شود: خرج تا الان صفر.","پرداخت شد و قفل آزاد شد.","سارا تازه الان می‌خواند. عکسش تازه است و ۸۰ دلار علی در آن دیده می‌شود.","با ۸۰ دلار دیگر می‌شود ۱۶۰. رد شد. خرج خانواده همان ۸۰ دلار ماند."]},"numbers":"fa","money":"# دلار"}</script>
+<script>// The scene: two members of a family send a request at the same moment. Every step says where both requests are in
+// the code, what the book holds, and what each request saw when MySQL took its picture.
+const STEPS = {
+  asWritten: [
+    { ali: ['', 'arrives'], sara: ['', 'arrives'], book: 0 },
+    { ali: ['check', 'reads', 0], sara: ['', 'arrives'], book: 0 },
+    { ali: ['check', 'reads', 0], sara: ['check', 'reads', 0], book: 0 },
+    { ali: ['lock', 'holds', 0], sara: ['lock', 'waits', 0], book: 0 },
+    { ali: ['write', 'paid', 0], sara: ['lock', 'waits', 0], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['limit', 'old', 0], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['write', 'paid', 0], book: 160 },
+  ],
+  moved: [
+    { ali: ['', 'arrives'], sara: ['', 'arrives'], book: 0 },
+    { ali: ['lock', 'holds'], sara: ['', 'arrives'], book: 0 },
+    { ali: ['lock', 'holds'], sara: ['lock', 'waits'], book: 0 },
+    { ali: ['check', 'reads', 0], sara: ['lock', 'waits'], book: 0 },
+    { ali: ['write', 'paid', 0], sara: ['lock', 'waits'], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['check', 'reads', 80], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['limit', 'refused', 80], book: 80 },
+  ],
+};
+const LIMIT = 100;
+const SECONDS_PER_STEP = 2.6;
+
+const words = JSON.parse(document.getElementById('words').textContent);
+const number = (n) => n.toLocaleString(words.numbers, { useGrouping: false });
+const money = (dollars) => words.money.replace('#', number(dollars));
+const find = (selector) => document.querySelector(selector);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let version = 'asWritten';
+let step = 0;
+let timer = null;
+
+function showRequest(name, [block, status, photo]) {
+  const lane = find(`#${name}`);
+  lane.dataset.status = status;
+  lane.querySelector('.status').textContent = words.status[status];
+  const picture = lane.querySelector('.photo');
+  const isNew = photo !== undefined && !picture.classList.contains('taken');
+  picture.classList.toggle('taken', photo !== undefined);
+  picture.classList.toggle('flash', isNew);
+  picture.querySelector('b').textContent = photo === undefined ? '' : money(photo);
+  document.querySelectorAll('.block').forEach((element) => {
+    element.classList.toggle(`at-${name}`, element.dataset.block === block);
+  });
+}
+
+function show() {
+  const now = STEPS[version][step];
+  showRequest('ali', now.ali);
+  showRequest('sara', now.sara);
+  find('#spent').textContent = money(now.book);
+  find('#bar').style.width = `${(Math.min(now.book, LIMIT) / 160) * 100}%`;
+  find('#over').style.width = `${(Math.max(now.book - LIMIT, 0) / 160) * 100}%`;
+  find('#book').classList.toggle('robbed', now.book > LIMIT);
+  find('#say').textContent = words.steps[version][step];
+  find('#count').textContent = `${number(step + 1)} / ${number(STEPS[version].length)}`;
+  find('#back').disabled = step === 0;
+  find('#next').disabled = step === STEPS[version].length - 1;
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  find('#play').textContent = words.play;
+}
+
+function go(change) {
+  step = Math.max(0, Math.min(STEPS[version].length - 1, step + change));
+  show();
+  if (step === STEPS[version].length - 1) stop();
+}
+
+function play() {
+  if (timer) return stop();
+  if (step === STEPS[version].length - 1) step = 0;
+  show();
+  find('#play').textContent = words.pause;
+  timer = setInterval(() => go(1), SECONDS_PER_STEP * 1000);
+}
+
+/** Moves the block of code, and lets the eye follow it: every block starts where it was and slides to its new place. */
+function moveCheck() {
+  stop();
+  const blocks = [...document.querySelectorAll('.block')];
+  const before = new Map(blocks.map((block) => [block, block.getBoundingClientRect().top]));
+  version = version === 'asWritten' ? 'moved' : 'asWritten';
+  const target = find(`[data-block="${version === 'moved' ? 'now' : 'comment'}"]`);
+  target.before(find('[data-block="check"]'));
+  find('#code').classList.toggle('moved', version === 'moved');
+  find('#move').textContent = version === 'moved' ? words.moveBack : words.move;
+  if (!calm.matches) {
+    for (const block of blocks) {
+      const distance = before.get(block) - block.getBoundingClientRect().top;
+      const slide = [{ transform: `translateY(${distance}px)` }, { transform: 'none' }];
+      block.animate(slide, { duration: 700, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    }
+  }
+  step = 0;
+  show();
+  if (!calm.matches) play();
+}
+
+find('#play').addEventListener('click', play);
+find('#next').addEventListener('click', () => { stop(); go(1); });
+find('#back').addEventListener('click', () => { stop(); go(-1); });
+find('#move').addEventListener('click', moveCheck);
+show();
+
+// Starts by itself once, when the scene is in view.
+if (!calm.matches && 'IntersectionObserver' in window) {
+  const watch = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect();
+    if (step === 0 && !timer) play();
+  }, { threshold: 0.6 });
+  watch.observe(find('#stage'));
+}
+</script>
+</html>

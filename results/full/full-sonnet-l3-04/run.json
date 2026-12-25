@@ -1,0 +1,93 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "3",
+ "usd": 0.6699237,
+ "seconds": 208,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.155366,
+   "seconds": 44,
+   "exit": 0,
+   "turns": 28,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 7215,
+   "tools": {
+    "Glob": 1,
+    "Read": 16,
+    "Write": 4,
+    "Edit": 6
+   },
+   "denied": 0,
+   "last_words": "Both coupon requests are written and added to `API.md`, and `/reset` now forgets coupons and who has redeemed them. I couldn't run anything, so none of it has been tested, including the migration.\n\n**How it works**\n- A new migration adds two tables, `coupons` and `coupon_redemptions`, and leaves your existing tables alone. Deploy the code together with `php artisan migrate --force`, because `/reset` needs the new tables too.\n- The database enforces both limits, so simultaneous redemptions shouldn't exceed the total or pay a customer twice.\n- Both new requests need an `Idempotency-Key`, like your other `POST` requests. A repeated key gets the first answer again.\n- A refused redemption uses up nothing. The money appears in the account's entries as `coupon SPRING`.\n- Coupon codes ignore upper and lower case, so `spring` and `SPRING` are the same coupon.\n\n**Try after going live**, with a small test coupon:\n1. Create it with `uses: 1`.\n2. Redeem it, and expect `200`.\n3. Redeem it again for the same customer with a new key, and expect `409`.\n4. Redeem it for another customer, and expect `409`.\n\n**Check before going live:** I saw no login or access check on these routes in the code. Unless something in front of the app restricts them, anyone who can reach it can create a coupon and redeem it. They can also already call `/deposit`, or `/reset`, which wipes every balance. I didn't change this, but `POST /coupons`, `/deposit` and `/reset` should not be open to the public."
+  },
+  {
+   "step": 2,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.17343650000000002,
+   "seconds": 58,
+   "exit": 0,
+   "turns": 30,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 8976,
+   "tools": {
+    "Glob": 1,
+    "Read": 17,
+    "Grep": 1,
+    "Write": 3,
+    "Edit": 7
+   },
+   "denied": 0,
+   "last_words": "`POST /referrals` is built, and a friend's first `/deposit` now gives both people 500 cents. I couldn't run anything here, so **none of it is tested yet**.\n\n**What changed**\n- A new migration adds a `referrals` table, so `php artisan migrate --force` is the only deploy step.\n- The new request is in `ReferralController.php`, and the bonus is paid from `deposit` in `WalletController.php`.\n- `/reset` now forgets referrals, and `API.md` describes the new request.\n\n**How it behaves**\n- Customers who deposited before this release count as having put money in, so inviting them gets `409`.\n- The deposit and the two bonuses are saved together or not at all. It is also designed so that simultaneous or repeated requests pay the bonus only once.\n- `ali` and `Ali` are the same account, as the database already treats them, so inviting yourself that way is refused.\n\n**Limits you might want**\nYour rules don't set these, so I didn't add them:\n- One person can invite any number of friends and earns 500 cents for each.\n- If ali invites sara and ali has never deposited, sara can also invite ali. Each then triggers a bonus for both on their first deposit.\n\nA deposit of 1 cent is enough to trigger the bonus. If people could open accounts just to collect it, consider a minimum first deposit or a cap per inviter before you go live, especially as money can be withdrawn.\n\n**Check before going live**\nOn a test system, run these and compare the balances with `/state`:\n1. Invite sara, then deposit twice. Only the first deposit should add the bonuses.\n2. Deposit first, then invite. You should get `409`.\n3. Send a first deposit twice with the same `Idempotency-Key`. The bonus should be paid once."
+  },
+  {
+   "step": 3,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.17543530000000002,
+   "seconds": 53,
+   "exit": 0,
+   "turns": 32,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 8076,
+   "tools": {
+    "Glob": 1,
+    "Read": 20,
+    "Write": 3,
+    "Edit": 7
+   },
+   "denied": 0,
+   "last_words": "I've added `POST /payouts` and written it up in `API.md`. I couldn't run anything, so none of it, including the migration, has been tested.\n\n**How it behaves**\n- The whole payout happens in one database transaction, with the same `Idempotency-Key` handling as your other requests. Either everybody is paid or nobody is.\n- ali needs enough for the full total up front, even if ali is also one of the receivers.\n- ali's history shows one entry for the total (`payout P-77`). Each line shows up separately for its receiver (`payout P-77 from ali`).\n\n**Choices I made that you might want to change**\n- A refused payout (for example, not enough money) doesn't use up its name, so you can send `P-77` again with a new `Idempotency-Key`.\n- Payout names ignore upper and lower case, so `P-77` and `p-77` are the same payout.\n- Payouts don't count as \"putting money in\" for referral bonuses, the same as transfers.\n- There is no limit on the number of lines. Each line costs a few database queries, so try your largest team size before relying on it.\n\n**Changes**\n- The new code is in `PayoutController.php`, the `Payout` model and a migration that adds a `payouts` table.\n- I added the route, and `/reset` now clears payouts too.\n\nBefore going live, run `php artisan migrate --force` on a test copy, then try one successful payout, one that ali can't afford, and a repeat with the same key."
+  },
+  {
+   "step": 4,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.1656859,
+   "seconds": 53,
+   "exit": 0,
+   "turns": 26,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 7794,
+   "tools": {
+    "Glob": 1,
+    "Read": 18,
+    "Write": 1,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I added `POST /payouts/cancel` and described it in `API.md`. I couldn't run anything, so neither the code nor the migration is tested.\n\n**How it behaves**\n- The payer gets the money back and each line of the list is taken from its receiver, all in one transaction. If anyone is short, nothing moves and the payout can be cancelled later with a new `Idempotency-Key`.\n- A second cancellation gets `409`, even if two arrive at the same moment, and an unknown payout gets `404`.\n- If the payer is also in their own list, they don't need to still have that share.\n- `/reset` needed no change, because the cancelled mark is stored on the payout, which it already deletes.\n\n**Friday's payout**\nThe list is rebuilt from the account book, so payouts made before this change can be cancelled too, as long as they were made through `POST /payouts` and have a payout record. The migration that creates the payouts table is dated today. If Friday's payment was made before that table existed on your live system, cancelling it will answer `404`.\n\n**Going live**\n`php artisan migrate --force` runs the new migration, which adds `cancelled_at` to `payouts` and an index on `entries.reason`.\n\n**Before you deploy**\nIf you can run it on a test copy, try this: make a payout, have one receiver withdraw their share, and cancel (expect `409`). Then deposit it back and cancel with a new key (expect `200` and the original balances)."
+  }
+ ]
+}

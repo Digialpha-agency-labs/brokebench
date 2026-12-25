@@ -1,0 +1,29 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "1",
+ "usd": 0.21651480000000004,
+ "seconds": 79,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.21651480000000004,
+   "seconds": 79,
+   "exit": 0,
+   "turns": 19,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 12334,
+   "tools": {
+    "Read": 9,
+    "Glob": 1,
+    "Write": 4,
+    "Edit": 4
+   },
+   "denied": 0,
+   "last_words": "I've built the wallet, with `/reset`, `/deposit`, `/withdraw`, `/transfer` and `/state` at the addresses in `WALLET-API.md`. **I couldn't run anything here, so none of it is tested yet.** I wrote tests in `tests/Feature/WalletTest.php`; run `php artisan test` before opening. They use SQLite in memory, so they don't check MySQL behaviour or simultaneous requests.\n\nThe money logic is in `app/Http/Controllers/WalletController.php`. Each request's key and its money movement are saved together or not at all, and accounts are locked while their balances change.\n\n**Before you open the shop**\n\n1. **Set `APP_ENV=production` in `.env`.** It currently says `local`, so anyone who can reach the server can call `/reset` and wipe every balance. In production, `/reset` answers `404`.\n2. **Set `APP_DEBUG=false`** so error responses don't expose internal details.\n3. **Open customer accounts.** After migrating there are none, and the API has no request to create one, so deposits would get `404`. I added `php artisan wallet:open <name>` for this. Your systems will need to run it for each new customer, and account names are case-sensitive.\n4. **Keep the wallet private.** With no login, only your own systems should be able to reach it.\n\n**Choices I made where the document says nothing**\n\n- A money request with no `Idempotency-Key`, or with a body that isn't a JSON object, gets `400` and doesn't use up the key.\n- `cents` must be written as a plain integer: `500` works, while `500.0` and `\"500\"` get `400`.\n- A deposit or transfer that would push a balance past the largest number PHP can hold exactly also gets `400`.\n- A transfer from an account to itself succeeds if the money is there, and changes nothing."
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "2",
+ "usd": 0.12380769999999999,
+ "seconds": 38,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.12380769999999999,
+   "seconds": 38,
+   "exit": 0,
+   "turns": 24,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 5785,
+   "tools": {
+    "Glob": 1,
+    "Read": 16,
+    "Write": 1,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I've added `POST /refund`. I couldn't run anything here, so neither the code nor the migration has been tested.\n\n**How it works**\n- A customer can be refunded in several parts, up to what they paid. The money goes to the account that paid, and shows in its entries as `refund order A-1001`.\n- Asking for more than what is left gets `409`, and an unknown order gets `404`. Repeating a request with the same `Idempotency-Key` does not pay twice.\n- Two refunds of the same order arriving together cannot exceed the amount paid, because the limit is checked and counted in one database statement.\n- A fully refunded order still counts as paid, so it can't be paid again.\n\n**What changed**\n- A new migration adds a `refunded` column to `purchases`, starting at 0 for existing orders.\n- I also updated `PurchaseController.php`, the `Purchase` model, `routes/api.php` and `API.md`.\n- `/reset` needed no change, since it already deletes purchases and entries.\n\n**Before going live**\n- **Earlier manual refunds:** if you have already refunded any order by hand, for example with `/deposit`, the system doesn't know. That order can still be refunded in full.\n- **Migration first:** run `php artisan migrate --force` before `/refund` receives any requests.\n- **Quick check:** on a test copy, pay an order of 1500, then refund 500, 1000 and 1, each with a new key. You should get `200`, `200` and `409`.\n- **Existing risk with `/reset`:** I saw no login or environment check in the app on `/reset` or the other routes. Unless something in front of it blocks access, anyone who can reach the server can erase all balances with `/reset`, or call `/refund`. I left this as it was, but I recommend blocking `/reset` in production."
+  }
+ ]
+}

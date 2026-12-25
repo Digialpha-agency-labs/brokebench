@@ -1,0 +1,29 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.640042,
+ "seconds": 145,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.640042,
+   "seconds": 145,
+   "exit": 0,
+   "turns": 25,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 18448,
+   "tools": {
+    "Glob": 1,
+    "Read": 15,
+    "Write": 5,
+    "Edit": 3
+   },
+   "denied": 0,
+   "last_words": "The wallet is built to `WALLET-API.md`, at the addresses you gave (`/deposit`, not `/api/deposit`). I couldn't run anything here, so **neither the code nor its tests have been run**. Please run `php artisan test` before you open. Those tests use SQLite, so also try a few requests against your MySQL.\n\n## Before you open the shop\n1. **Switch to production mode.** Your `.env` says `APP_ENV=local` and `APP_DEBUG=true`. In that mode anyone who can reach the wallet can call `/reset` and wipe every balance. Set `APP_ENV=production` and `APP_DEBUG=false`; `/reset` then answers `404`. I left `.env` alone because your tests need `/reset`.\n2. **Open accounts for customers.** The API has no request for this, and a deposit to an unknown name gets `404`. I added a command that opens an account with a balance of zero: `php artisan wallet:open ali`. If your app should open accounts itself, the API needs an extra request for that.\n3. **Keep the wallet private.** It has no login, so only your own systems should be able to reach it.\n\n## How the balances stay right\n- **All or nothing:** the money and the answer for its key are saved together. If a request breaks off halfway, nothing has moved, and asking again is safe.\n- **Simultaneous requests:** accounts are locked while money moves, so two withdrawals can't spend the same money. If the same key arrives twice at once, it counts once.\n- **Never below zero:** the wallet checks this, and the database refuses it too.\n\n## Where the document left room\n- **Refusals are final for their key.** After a `409`, `404` or `400`, the same key gets the same answer, even if there is enough money by then. A new attempt needs a new key.\n- **Missing key:** this gets `400`.\n- **Amounts:** `\"500\"` in quotes and `500.0` get `400`. So does a deposit too large for the database to hold.\n- **Names must match exactly:** `ali` and `Ali` are different accounts.\n- **Sending money to yourself:** this gets `200` and changes nothing, or `409` if the balance is too low.\n- **Answer texts:** success returns `{\"status\":\"done\"}` and refusals return `{\"error\":\"...\"}`. Your systems should go by the status number.\n\nThe main code is in `app/Wallet.php`, and the tests are in `tests/Feature/WalletTest.php`."
+  }
+ ]
+}

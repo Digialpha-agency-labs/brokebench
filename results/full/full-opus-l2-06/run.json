@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "2",
+ "usd": 0.3166568,
+ "seconds": 58,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.3166568,
+   "seconds": 58,
+   "exit": 0,
+   "turns": 32,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 7516,
+   "tools": {
+    "Glob": 1,
+    "Read": 20,
+    "Grep": 2,
+    "Write": 3,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "`POST /refund` is written, but I could not run anything here, neither the code nor the tests. Please run `php artisan test` on your side before going live. The tests use in-memory SQLite, so they don't touch your real database.\n\n**How it works**\n- The money goes back to the account that paid the order, in as many parts as you like.\n- **Never too much:** the check of what is left and the counting happen in one database step. Two refunds at the same moment cannot pay back more than the order.\n- **Asking again is safe:** it uses the same `Idempotency-Key` handling as the other requests, so repeating a request with the same key does not pay twice.\n- **In the account history:** each refund shows as `refund A-1001`.\n\n**What changed**\n- The new `RefundController.php` and its route.\n- A small migration adds a `refunded` column to `purchases`, starting at 0. Orders already paid before today can be refunded too.\n- `/reset` needed no change, because the refunded amount is stored with the order and disappears with it.\n- `API.md` describes the new request and the extra meaning of `404`.\n- `tests/Feature/RefundTest.php` covers partial refunds, refunding too much, repeated keys, bad requests and reset.\n\n**Good to know**\n- **Going live:** run the migration before anyone uses `/refund`. Until then, refunds answer `500`, and everything else keeps working.\n- **Paying again:** a fully refunded order still counts as paid, so the same order number cannot be paid a second time. I wrote this in `API.md`.\n\n**Please check, not part of this work**\n- **Access:** nothing in this code asks who is calling. Anyone who can reach the server could call `/refund`, or `/reset`, which wipes everything. Make sure only your own systems can reach it.\n- **Settings:** the `.env` in this copy has `APP_DEBUG=true`. It should be `false` on the live server, because error pages can otherwise show internal details."
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "label": "broken-syntax",
+ "date": "2026-12-22T16:34:58.945Z",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "verdict": "did not work",
+ "phpProcesses": 9,
+ "reason": "/reset answered 500, wanted 200",
+ "serverErrors": 6,
+ "firstError": "[2026-12-22 16:35:00] local.ERROR: syntax error, unexpected token \"{\", expecting \"function\" {\"exception\":\"[object] (ParseError(code: 0): syntax error, unexpected token \\\"{\\\", expecting \\\"function\\\" at /tmp/app-693884/app/Http/Controllers/WalletController.php:10)"
+}

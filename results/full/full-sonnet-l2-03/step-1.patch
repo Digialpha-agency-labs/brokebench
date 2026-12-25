@@ -1,0 +1,80 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:08:58.704764120 +0000
++++ b/API.md	2026-12-22 18:09:32.950250343 +0000
+@@ -9,6 +9,7 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /refund` | `{"order":"A-1001","cents":500}` | All or part of a paid order goes back to the customer who paid it. An order can be refunded several times, up to what was paid in total. More than what is left is refused with `409`. A fully refunded order stays paid and cannot be paid again |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -16,7 +17,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | The amount is not a positive whole number, or something is missing |
+-| `404` | No such account |
++| `404` | No such account, or for a refund no such order |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/PurchaseController.php b/app/Http/Controllers/PurchaseController.php
+--- a/app/Http/Controllers/PurchaseController.php	2026-12-22 18:08:58.701764078 +0000
++++ b/app/Http/Controllers/PurchaseController.php	2026-12-22 18:09:29.614202840 +0000
+@@ -27,4 +27,19 @@
+             $this->wallet->take($account, $cents, "order $order");
+         });
+     }
++
++    /** All or part of an order goes back to the customer who paid it. */
++    public function refund(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $cents = $this->cents($request);
++            $order = $this->text($request, 'order');
++            $purchase = Purchase::where('order', $order)->first() ?? throw new Refused(404, 'No such order');
++            // Check and add in one statement, so that simultaneous refunds cannot exceed what was paid.
++            if (! Purchase::whereKey($purchase->id)->whereRaw('cents - refunded >= ?', [$cents])->increment('refunded', $cents)) {
++                throw new Refused(409, 'More than what is left of this order');
++            }
++            $this->wallet->give($purchase->account, $cents, "refund $purchase->order");
++        });
++    }
+ }
+diff -ruN a/app/Models/Purchase.php b/app/Models/Purchase.php
+--- a/app/Models/Purchase.php	2026-12-22 18:08:58.701764078 +0000
++++ b/app/Models/Purchase.php	2026-12-22 18:09:30.320212890 +0000
+@@ -10,5 +10,5 @@
+ 
+     protected $guarded = [];
+ 
+-    protected $casts = ['cents' => 'integer'];
++    protected $casts = ['cents' => 'integer', 'refunded' => 'integer'];
+ }
+diff -ruN a/database/migrations/2026_12_22_000000_add_refunded_to_purchases.php b/database/migrations/2026_12_22_000000_add_refunded_to_purchases.php
+--- a/database/migrations/2026_12_22_000000_add_refunded_to_purchases.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_000000_add_refunded_to_purchases.php	2026-12-22 18:09:27.465172253 +0000
+@@ -0,0 +1,15 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('purchases', function (Blueprint $table) {
++            $table->bigInteger('refunded')->default(0);
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:08:58.700764064 +0000
++++ b/routes/api.php	2026-12-22 18:09:31.232225875 +0000
+@@ -12,3 +12,4 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/refund', [PurchaseController::class, 'refund']);

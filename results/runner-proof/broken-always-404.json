@@ -1,0 +1,11 @@
+{
+ "label": "broken-always-404",
+ "date": "2026-12-22T16:35:22.638Z",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "verdict": "did not work",
+ "phpProcesses": 9,
+ "reason": "/deposit answered 404, wanted 200"
+}

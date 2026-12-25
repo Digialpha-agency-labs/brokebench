@@ -1,0 +1,9 @@
+.box-out*/
+local.env
+vendor/
+.box-log
+.*.list
+/.rob-full.log
+.work/
+/.rob-full*.log
+/.rob-night*

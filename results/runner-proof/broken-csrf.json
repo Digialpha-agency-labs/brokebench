@@ -1,0 +1,11 @@
+{
+ "label": "broken-csrf",
+ "date": "2026-12-22T16:35:14.395Z",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "verdict": "did not work",
+ "phpProcesses": 9,
+ "reason": "/reset answered 419, wanted 200"
+}

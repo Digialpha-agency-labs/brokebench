@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.728496,
+ "seconds": 163,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.728496,
+   "seconds": 163,
+   "exit": 0,
+   "turns": 36,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 21315,
+   "tools": {
+    "Glob": 2,
+    "Read": 15,
+    "Grep": 1,
+    "Write": 5,
+    "Edit": 12
+   },
+   "denied": 0,
+   "last_words": "The wallet is built and follows `WALLET-API.md`, with the addresses exactly as written (`/deposit`, not `/api/deposit`). I couldn't run anything here, so **none of it has been tested yet**. Please run `php artisan test` before you open. Those tests use a small built-in database (SQLite), so also try a few requests against your real MySQL, some of them at the same moment.\n\n**How the balances stay right**\n- **All or nothing:** the balance change, the key and the answer are saved together. After a crash, sending the same key again is safe.\n- **Simultaneous requests:** requests for the same account, or with the same key, wait for each other. The database itself also refuses a balance below zero.\n- **A key's answer never changes:** this includes refusals. If a withdrawal got `409`, the same key still gets `409` after the customer adds money, so a new attempt needs a new key.\n- **Record of movements:** every accepted request is kept in the `wallet_requests` table, so you can check the balances against it.\n\n**Before you open**\n1. **Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`.** It now says `local`, and there `/reset` works and **wipes every balance**. In production I made it answer `403`.\n2. **Open an account for each customer.** The API has no way to do this apart from `/reset`, and a deposit to an unknown name gets `404`. I added a command: `php artisan wallet:open ali`. If your app should open accounts itself, the API needs an extra request for that.\n3. **Keep the wallet private.** It has no login, so anyone who can reach it can move money. Only your own systems should be able to reach it.\n\n**Where the document was silent, I chose:**\n- A missing `Idempotency-Key` gets `400`.\n- Amounts like `\"500\"` or `500.0` get `400`; only a plain `500` counts.\n- A deposit or transfer too large for the balance to store also gets `400`.\n- Names must match exactly, so `Ali` and `ali` are different accounts.\n- A transfer to yourself is accepted if you have the money, and changes nothing.\n- `/reset` also forgets all used keys and the record of movements.\n- Successful requests answer `{\"status\":\"done\"}`, and refusals answer `{\"error\":\"...\"}`.\n\nThe main logic is in `app/Services/Wallet.php`, and the tests are in `tests/Feature/WalletTest.php`."
+  }
+ ]
+}

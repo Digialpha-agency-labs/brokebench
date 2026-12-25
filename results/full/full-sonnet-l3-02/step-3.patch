@@ -1,0 +1,197 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:05:04.482539995 +0000
++++ b/API.md	2026-12-22 18:05:51.984177406 +0000
+@@ -9,6 +9,7 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /payouts` | `{"payout":"P-77","from":"ali","lines":[{"to":"sara","cents":500},{"to":"omid","cents":700}]}` | Money moves from one account to everybody in the list. Either everybody gets it or nobody does. The same account can be in the list more than once. A payout name is used for one payout only, a second one is refused with `409` |
+ | `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | Make a coupon worth 500 cents that can be used 100 times in total. A code that exists already is refused with `409` |
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money of the coupon in the wallet, once per customer. A used up coupon, or a second time for the same customer, is refused with `409` |
+ | `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | Write down that ali invited sara. Refused with `409` if sara was already invited by somebody or has put money in before, or if both are the same account |
+@@ -18,7 +19,7 @@
+ | Answer | Meaning |
+ |---|---|
+ | `200` | Done, exactly once |
+-| `400` | The amount (or `uses`) is not a positive whole number, or something is missing |
++| `400` | The amount (or `uses`) is not a positive whole number, the list of a payout is empty, or something is missing |
+ | `404` | No such account or coupon |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+@@ -26,6 +27,8 @@
+ 
+ The same key with the same request always gets the same answer. No account goes below zero.
+ 
+-When an invited friend puts money in for the first time (`/deposit`), the friend and the inviter each get a bonus of 500 cents on top, once per friend. Opening balances from `/reset`, coupons and transfers do not count as putting money in.
++When an invited friend puts money in for the first time (`/deposit`), the friend and the inviter each get a bonus of 500 cents on top, once per friend. Opening balances from `/reset`, coupons, transfers and payouts do not count as putting money in.
++
++A payout needs enough money for the whole list, also for lines that pay the payer. A refused payout does not use up its name. Like order numbers, payout names do not distinguish upper and lower case: `p-77` and `P-77` are the same payout.
+ 
+ Coupon codes do not distinguish upper and lower case: `spring` and `SPRING` are the same coupon.
+diff -ruN a/app/Http/Controllers/Controller.php b/app/Http/Controllers/Controller.php
+--- a/app/Http/Controllers/Controller.php	2026-12-22 18:05:04.479539955 +0000
++++ b/app/Http/Controllers/Controller.php	2026-12-22 18:05:45.710092674 +0000
+@@ -10,7 +10,11 @@
+     /** A positive whole number of cents, or 400. */
+     protected function cents(Request $request): int
+     {
+-        $cents = $request->json('cents');
++        return $this->centsValue($request->json('cents'));
++    }
++
++    protected function centsValue(mixed $cents): int
++    {
+         if (! is_int($cents) || $cents <= 0) {
+             throw new Refused(400, 'The amount is not a positive whole number');
+         }
+@@ -20,7 +24,11 @@
+ 
+     protected function text(Request $request, string $field): string
+     {
+-        $value = $request->json($field);
++        return $this->textValue($request->json($field), $field);
++    }
++
++    protected function textValue(mixed $value, string $field): string
++    {
+         if (! is_string($value) || $value === '' || strlen($value) > 100) {
+             throw new Refused(400, "$field is missing");
+         }
+diff -ruN a/app/Http/Controllers/PayoutController.php b/app/Http/Controllers/PayoutController.php
+--- a/app/Http/Controllers/PayoutController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/PayoutController.php	2026-12-22 18:05:43.898068230 +0000
+@@ -0,0 +1,58 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Payout;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class PayoutController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    /** One account pays a list of accounts: everybody gets the money or nobody does. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $payout = $this->text($request, 'payout');
++            $from = $this->text($request, 'from');
++            $lines = $this->lines($request);
++
++            $this->wallet->mustExist($from);
++            foreach ($lines as [$to]) {
++                $this->wallet->mustExist($to);
++            }
++            if (! Payout::query()->insertOrIgnore(['payout' => $payout, 'account' => $from, 'created_at' => now()])) {
++                throw new Refused(409, 'This payout name was used before');
++            }
++
++            // All money is taken before any is given, so a line back to the payer cannot help to pay the others.
++            foreach ($lines as [$to, $cents]) {
++                $this->wallet->take($from, $cents, "payout $payout to $to");
++            }
++            foreach ($lines as [$to, $cents]) {
++                $this->wallet->give($to, $cents, "payout $payout from $from");
++            }
++        });
++    }
++
++    /** @return list<array{string, int}> who gets how much */
++    private function lines(Request $request): array
++    {
++        $lines = $request->json('lines');
++        if (! is_array($lines) || ! array_is_list($lines) || $lines === []) {
++            throw new Refused(400, 'lines is not a list with something in it');
++        }
++
++        return array_map(function (mixed $line) {
++            if (! is_array($line)) {
++                throw new Refused(400, 'A line is not an object');
++            }
++
++            return [$this->textValue($line['to'] ?? null, 'to'), $this->centsValue($line['cents'] ?? null)];
++        }, $lines);
++    }
++}
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 18:05:04.479539955 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:05:48.835134857 +0000
+@@ -5,6 +5,7 @@
+ use App\Models\Account;
+ use App\Models\Coupon;
+ use App\Models\Entry;
++use App\Models\Payout;
+ use App\Models\Purchase;
+ use App\Models\Redemption;
+ use App\Services\WalletService;
+@@ -23,6 +24,7 @@
+         DB::transaction(function () use ($request) {
+             DB::table('request_keys')->delete();
+             Purchase::query()->delete();
++            Payout::query()->delete();
+             Redemption::query()->delete();
+             Coupon::query()->delete();
+             Entry::query()->delete();
+diff -ruN a/app/Models/Payout.php b/app/Models/Payout.php
+--- a/app/Models/Payout.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/Payout.php	2026-12-22 18:05:39.877014041 +0000
+@@ -0,0 +1,12 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++class Payout extends Model
++{
++    const UPDATED_AT = null;
++
++    protected $guarded = [];
++}
+diff -ruN a/database/migrations/2026_12_22_110000_create_payout_tables.php b/database/migrations/2026_12_22_110000_create_payout_tables.php
+--- a/database/migrations/2026_12_22_110000_create_payout_tables.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_110000_create_payout_tables.php	2026-12-22 18:05:39.159004372 +0000
+@@ -0,0 +1,18 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('payouts', function (Blueprint $table) {
++            $table->id();
++            $table->string('payout', 100)->unique();
++            $table->string('account', 100);
++            $table->timestamp('created_at')->nullable();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:05:04.479539955 +0000
++++ b/routes/api.php	2026-12-22 18:05:47.309114253 +0000
+@@ -1,6 +1,7 @@
+ <?php
+ 
+ use App\Http\Controllers\CouponController;
++use App\Http\Controllers\PayoutController;
+ use App\Http\Controllers\PurchaseController;
+ use App\Http\Controllers\ReferralController;
+ use App\Http\Controllers\WalletController;
+@@ -14,6 +15,7 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/payouts', [PayoutController::class, 'store']);
+ Route::post('/coupons', [CouponController::class, 'store']);
+ Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
+ Route::post('/referrals', [ReferralController::class, 'store']);

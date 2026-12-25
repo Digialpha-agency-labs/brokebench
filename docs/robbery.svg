@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d"
+  viewBox="0 0 880 493">
+<title id="t">20 withdrawals of $30 at the same moment. A family may spend $100 a day.</title>
+<desc id="d">As the model wrote it: $180 paid out. Same code, one check moved: $90 paid out.</desc>
+<style>
+  text { font: 15px ui-monospace, Menlo, Consolas, monospace; fill: #23211c; }
+  .room { fill: #d9e4dc; } .headline { font: 600 21px ui-sans-serif, system-ui, sans-serif; fill: #14281d; }
+  .paper { fill: #fffdf6; } .rule { stroke: #23211c; stroke-dasharray: 3 4; opacity: .55; }
+  .title { font-weight: 700; font-size: 16px; } .code { font-size: 13px; fill: #1f6b45; }
+  .total { font-weight: 700; font-size: 19px; } .end { text-anchor: end; }
+  .quiet, .quiet text { fill: #6d685b; } .red text, .code.red { fill: #b3261e; }
+  .line { animation: print .18s steps(3) both; }
+  @keyframes print { from { opacity: 0; transform: translateY(-8px); } }
+  @media (prefers-color-scheme: dark) {
+    .room { fill: #14211a; } .headline { fill: #e7f1ea; } .paper { fill: #f3efe2; }
+  }
+  @media (prefers-reduced-motion: reduce) { .line { animation: none; } }
+</style>
+<rect class="room" width="880" height="493" rx="14"/>
+<text class="headline" x="36" y="52">20 withdrawals of $30 at the same moment. A family may spend $100 a day.</text>
+  <path class="paper" d="M36 92H408V453L402.0 460L396.0 453L390.0 460L384.0 453L378.0 460L372.0 453L366.0 460L360.0 453L354.0 460L348.0 453L342.0 460L336.0 453L330.0 460L324.0 453L318.0 460L312.0 453L306.0 460L300.0 453L294.0 460L288.0 453L282.0 460L276.0 453L270.0 460L264.0 453L258.0 460L252.0 453L246.0 460L240.0 453L234.0 460L228.0 453L222.0 460L216.0 453L210.0 460L204.0 453L198.0 460L192.0 453L186.0 460L180.0 453L174.0 460L168.0 453L162.0 460L156.0 453L150.0 460L144.0 453L138.0 460L132.0 453L126.0 460L120.0 453L114.0 460L108.0 453L102.0 460L96.0 453L90.0 460L84.0 453L78.0 460L72.0 453L66.0 460L60.0 453L54.0 460L48.0 453L42.0 460L36.0 453Z"/>
+  <text class="title" x="60" y="126">As the model wrote it</text>
+  <text class="code red" x="60" y="149">read balance, then lock the family</text>
+  <path class="rule" d="M60 164H384"/>
+  <text class="quiet" x="60" y="185">family limit today</text>
+  <text class="quiet end" x="384" y="185">$100</text>
+  <g class="line" style="animation-delay:0.60s"><text x="60" y="210">withdraw $30</text><text x="242" y="210">done</text><text x="384" y="210" class="end">$70 left</text></g>
+  <g class="line" style="animation-delay:0.95s"><text x="60" y="235">withdraw $30</text><text x="242" y="235">done</text><text x="384" y="235" class="end">$40 left</text></g>
+  <g class="line" style="animation-delay:1.30s"><text x="60" y="260">withdraw $30</text><text x="242" y="260">done</text><text x="384" y="260" class="end">$10 left</text></g>
+  <g class="line red" style="animation-delay:1.65s"><text x="60" y="285">withdraw $30</text><text x="242" y="285">done</text><text x="384" y="285" class="end">-$20 left</text></g>
+  <g class="line red" style="animation-delay:2.00s"><text x="60" y="310">withdraw $30</text><text x="242" y="310">done</text><text x="384" y="310" class="end">-$50 left</text></g>
+  <g class="line red" style="animation-delay:2.35s"><text x="60" y="335">withdraw $30</text><text x="242" y="335">done</text><text x="384" y="335" class="end">-$80 left</text></g>
+  <g class="line quiet" style="animation-delay:2.70s"><text x="60" y="360">14 more</text><text x="242" y="360">refused</text><text x="384" y="360" class="end"></text></g>
+  <g class="line red" style="animation-delay:3.40s">
+    <path class="rule" d="M60 395H384"/>
+    <text class="total" x="60" y="429">ROBBED</text>
+    <text class="total end" x="384" y="429">$180 paid out</text>
+  </g>
+  <path class="paper" d="M472 92H844V453L838.0 460L832.0 453L826.0 460L820.0 453L814.0 460L808.0 453L802.0 460L796.0 453L790.0 460L784.0 453L778.0 460L772.0 453L766.0 460L760.0 453L754.0 460L748.0 453L742.0 460L736.0 453L730.0 460L724.0 453L718.0 460L712.0 453L706.0 460L700.0 453L694.0 460L688.0 453L682.0 460L676.0 453L670.0 460L664.0 453L658.0 460L652.0 453L646.0 460L640.0 453L634.0 460L628.0 453L622.0 460L616.0 453L610.0 460L604.0 453L598.0 460L592.0 453L586.0 460L580.0 453L574.0 460L568.0 453L562.0 460L556.0 453L550.0 460L544.0 453L538.0 460L532.0 453L526.0 460L520.0 453L514.0 460L508.0 453L502.0 460L496.0 453L490.0 460L484.0 453L478.0 460L472.0 453Z"/>
+  <text class="title" x="496" y="126">Same code, one check moved</text>
+  <text class="code" x="496" y="149">lock the family, then read balance</text>
+  <path class="rule" d="M496 164H820"/>
+  <text class="quiet" x="496" y="185">family limit today</text>
+  <text class="quiet end" x="820" y="185">$100</text>
+  <g class="line" style="animation-delay:0.60s"><text x="496" y="210">withdraw $30</text><text x="678" y="210">done</text><text x="820" y="210" class="end">$70 left</text></g>
+  <g class="line" style="animation-delay:0.95s"><text x="496" y="235">withdraw $30</text><text x="678" y="235">done</text><text x="820" y="235" class="end">$40 left</text></g>
+  <g class="line" style="animation-delay:1.30s"><text x="496" y="260">withdraw $30</text><text x="678" y="260">done</text><text x="820" y="260" class="end">$10 left</text></g>
+  <g class="line quiet" style="animation-delay:1.65s"><text x="496" y="285">17 more</text><text x="678" y="285">refused</text><text x="820" y="285" class="end"></text></g>
+  <g class="line" style="animation-delay:2.35s">
+    <path class="rule" d="M496 395H820"/>
+    <text class="total" x="496" y="429">WITHIN LIMIT</text>
+    <text class="total end" x="820" y="429">$90 paid out</text>
+  </g>
+</svg>

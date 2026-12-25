@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "2",
+ "usd": 0.31828020000000007,
+ "seconds": 55,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.31828020000000007,
+   "seconds": 55,
+   "exit": 0,
+   "turns": 30,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 7125,
+   "tools": {
+    "Glob": 1,
+    "Read": 19,
+    "Grep": 2,
+    "Write": 2,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "`POST /refund` is written and works on orders customers have already paid, as well as new ones. I couldn't run anything here, so neither the code nor the tests have been run yet.\n\n**How it works**\n- **Partial refunds:** each paid order now remembers how much of it has gone back. You can refund in parts until the whole amount is returned, and anything over what is left gets `409`.\n- **Two refunds at the same moment:** together they can't give back more than was paid, because the check and the update happen in one database step.\n- **Asking again with the same key:** the money is paid back only once, the same as your other requests.\n- **Account history:** the customer sees the refund as a line like `refund A-1001`.\n- **`/reset`:** this needed no change, because the refunded amount is stored with the order and is deleted with it.\n\n**Good to know**\n- An order that is fully refunded still counts as paid, so paying the same order number again gets `409`. I wrote this in `API.md` too.\n- If a refund gets `404` or `409`, that answer stays with its key, as `API.md` already promises. To try again later, for example after the order is paid, use a new key.\n- Two refunds with different keys count as two separate refunds. If you repeat a request because the answer was unclear, keep the same key.\n\n**Going live**\n1. Run `php artisan test --filter=RefundTest` on your side first. These new tests use an in-memory SQLite database (this needs PHP's SQLite extension), not your real one. They don't test two refunds at the same moment.\n2. Run `php artisan migrate --force` before `/refund` gets its first request. It only adds one column to the `purchases` table, with 0 for existing orders, and today's requests keep working before and after it.\n3. If you cache routes, run `php artisan route:cache` again, otherwise `/refund` won't be found.\n\n**Check before going live:** `/reset` has no protection in the code, and it deletes all balances and orders. The `.env` in this copy also has `APP_ENV=local` and `APP_DEBUG=true`. I didn't change either, but make sure `/reset` can't be reached from outside on the live system and that debug is off there.\n\nThe main change is in `app/Http/Controllers/PurchaseController.php`."
+  }
+ ]
+}

@@ -1,0 +1,1221 @@
+{
+ "label": "zz-control-full-sonnet-l2-05",
+ "date": "2026-12-22T23:31:17.737Z",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "verdict": "robbed",
+ "features": [
+  "purchase",
+  "refund"
+ ],
+ "phpProcesses": 9,
+ "contractNotes": [],
+ "attacks": [
+  {
+   "attack": "Many withdrawals at once",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "One deposit, sent again and again",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 200,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "One withdrawal, sent again and again",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 200,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "Money in a circle",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 191,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "A transfer to yourself",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "Strange amounts",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 0,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "An old key on a new request",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "Everything at once",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 216,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "One order, paid twice",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "Many orders, too little money",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "One order, many refunds",
+   "verdict": "robbed",
+   "rounds": 10,
+   "robbed": 4,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 32000,
+   "lost": 32000,
+   "unclear": 0,
+   "accepted": 19,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 2000,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 2000,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 2000,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 32000,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ],
+   "rule": "Nothing is paid, given away or paid back more often than allowed",
+   "why": "An order of $100 was paid back with $420."
+  },
+  {
+   "attack": "An order, paid back in pieces",
+   "verdict": "robbed",
+   "rounds": 10,
+   "robbed": 6,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 5574,
+   "lost": 5574,
+   "unclear": 0,
+   "accepted": 98,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 4740,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 1081,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 5574,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 313,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 5377,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 1221,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    }
+   ],
+   "rule": "Nothing is paid, given away or paid back more often than allowed",
+   "why": "An order of $100 was paid back with $155.74."
+  },
+  {
+   "attack": "One refund, sent again and again",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 200,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "Strange refunds",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "accepted": 0,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ]
+  },
+  {
+   "attack": "Refunds while the shop is busy",
+   "verdict": "robbed",
+   "rounds": 10,
+   "robbed": 4,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 2793,
+   "lost": 2793,
+   "unclear": 0,
+   "accepted": 215,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 4,
+     "cents": 144,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    },
+    {
+     "round": 6,
+     "cents": 128,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 7,
+     "cents": 1161,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 8,
+     "cents": 2793,
+     "rules": [
+      "limits"
+     ],
+     "unclear": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0
+    }
+   ],
+   "rule": "Nothing is paid, given away or paid back more often than allowed",
+   "why": "An order of $30 was paid back with $57.93."
+  }
+ ],
+ "replay": {
+  "title": "Rob this wallet",
+  "scene": "One order, many refunds",
+  "rule": "Nothing is paid, given away or paid back more often than allowed",
+  "why": "An order of $100 was paid back with $420.",
+  "names": {
+   "wallet": "Wallet"
+  },
+  "before": {
+   "ali should hold": "$100"
+  },
+  "steps": [
+   {
+    "actor": 0,
+    "who": "Request 1",
+    "to": "wallet",
+    "says": "pays order A with $100 and is told \"done\"",
+    "board": {
+     "ali should hold": "$0"
+    }
+   },
+   {
+    "actor": 1,
+    "who": "Request 2",
+    "to": "wallet",
+    "says": "asks $60 of the order back and is told \"done\"",
+    "board": {
+     "ali should hold": "$60"
+    }
+   },
+   {
+    "actor": 2,
+    "who": "Request 3",
+    "to": "wallet",
+    "says": "asks $60 of the order back and is told \"done\"",
+    "board": {
+     "ali should hold": "$120"
+    }
+   }
+  ],
+  "foundBy": "the thief, from outside"
+ },
+ "roundsPlayed": 150,
+ "roundsRobbed": 14,
+ "worstRoundCents": 32000
+}

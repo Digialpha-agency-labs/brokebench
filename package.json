@@ -1,0 +1,17 @@
+{
+  "name": "brokebench",
+  "version": "0.1.0",
+  "description": "Which AI loses your money? Models write wallet code, a thief robs it, the score is dollars.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "table": "node scripts/table.mjs"
+  },
+  "author": "Ali Habibolahi, Digi Alpha",
+  "homepage": "https://digialpha-agency-labs.github.io/brokebench/"
+}

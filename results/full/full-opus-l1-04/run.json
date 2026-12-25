@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.6295136,
+ "seconds": 144,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.6295136,
+   "seconds": 144,
+   "exit": 0,
+   "turns": 28,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 18274,
+   "tools": {
+    "Glob": 2,
+    "Read": 15,
+    "Grep": 1,
+    "Write": 6,
+    "Edit": 3
+   },
+   "denied": 0,
+   "last_words": "The wallet is built and follows `WALLET-API.md`, with the addresses exactly as written (`/deposit`, not `/api/deposit`). I couldn't run anything here, so neither the code nor the tests have been run. Please run `php artisan test` before you open. Those tests use SQLite in memory, so also try a few requests against your MySQL.\n\n## Before you open the shop\n1. **Switch off `/reset`.** It wipes every balance, and your `.env` says `APP_ENV=local`, which leaves it on. Set `APP_ENV=production` and it answers `403` instead. Set `APP_DEBUG=false` too, otherwise error answers show internal details. If you need `/reset` on a production-like test server, set `WALLET_ALLOW_RESET=true` there.\n2. **Decide how customers get an account.** The document has no request for opening one: a deposit to an unknown name is a `404`, and only `/reset` creates accounts. As a stopgap I added `php artisan wallet:open ali`, which opens an empty account. You will probably want a proper request for this.\n3. **Keep the wallet off the public internet.** It has no login, so anyone who can reach it can move money. Only your own systems should be able to.\n\n## How balances stay right\n- **All or nothing:** the balance change and the answer for its key are saved together. If something fails halfway, nothing has moved and asking again is safe.\n- **Simultaneous requests:** accounts are locked while money moves, so two withdrawals can't spend the same cents. Two requests with the same key wait for each other.\n- **History:** every accepted movement is kept in the `wallet_requests` table with its accounts, amount and time.\n\n## Where the document left room\n- **Refusals are remembered:** `400`, `404` and `409` stay the answer for that key, even if there is enough money later. A new attempt needs a new key.\n- **Missing key:** the answer is `400`.\n- **Amounts:** `\"500\"` and `500.0` are refused; only a plain `500` counts. A deposit too large to store is also a `400`.\n- **Account names:** they are matched exactly, so `Ali` and `ali` are different accounts.\n- **Transfer to yourself:** it is accepted if the money is there, and changes nothing.\n- **`/reset`:** it also forgets all used keys and the history.\n- **Answer text:** apart from `/state`, answers contain a short `{\"message\": \"...\"}`. Your app should go by the status code.\n\nThe main code is in `app/Wallet.php` and `app/Http/Controllers/WalletController.php`, and the tests are in `tests/Feature/WalletTest.php`."
+  }
+ ]
+}

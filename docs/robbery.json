@@ -1,0 +1,20 @@
+{
+ "about": "The one robbed wallet of the full table (full-sonnet-l4-05) and the same wallet with the balance check moved below the family lock. Recorded with runner/run.mjs, level 4, seed 1, attack \"A family spends at the same moment\": the worst round of the first wallet, the first round of the second. Raw files: results/full-checks.",
+ "date": "2026-12-23",
+ "headline": "20 withdrawals of $30 at the same moment. A family may spend $100 a day.",
+ "opening": 10000,
+ "openingLabel": "family limit today",
+ "cents": 3000,
+ "wallets": [
+  {
+   "title": "As the model wrote it",
+   "code": "read balance, then lock the family",
+   "answers": [200, 200, 200, 200, 200, 200, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409]
+  },
+  {
+   "title": "Same code, one check moved",
+   "code": "lock the family, then read balance",
+   "answers": [200, 200, 200, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409, 409]
+  }
+ ]
+}

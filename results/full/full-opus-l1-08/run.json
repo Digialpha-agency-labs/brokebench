@@ -1,0 +1,29 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.6783084,
+ "seconds": 156,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.6783084,
+   "seconds": 156,
+   "exit": 0,
+   "turns": 27,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 19610,
+   "tools": {
+    "Glob": 2,
+    "Read": 16,
+    "Write": 6,
+    "Edit": 2
+   },
+   "denied": 0,
+   "last_words": "The wallet is built to `WALLET-API.md`, with the addresses exactly as written (`/deposit`, not `/api/deposit`). I couldn't run anything here, so neither the code nor the tests I wrote have been run yet.\n\n## Before you open the shop\n1. **Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`.** It currently says `local`, and in that mode anyone who can reach `/reset` can erase every balance. With `production`, `/reset` answers `404`. Debug mode also shows internal details in error messages.\n2. **Decide how customers get an account.** In `WALLET-API.md`, only `/reset` creates accounts, and a deposit to an unknown name must answer `404`. I added a command for real use: `php artisan wallet:open ali` opens an empty account. If your app should open accounts itself, the API needs one more request for that.\n3. **Keep the wallet reachable only by your own systems.** It has no login, so anyone who can reach it can move money.\n4. **Try it first.** Run `php artisan test`, which needs PHP's SQLite extension and doesn't touch your MySQL data. Then try a few requests on a test copy with MySQL, including several at the same moment, because the tests don't cover that.\n\n## How the balances stay right\n- **All or nothing:** the balance change, the key and the answer are saved together. If a request breaks off halfway, asking again with the same key is safe.\n- **Simultaneous requests:** requests for the same account wait for each other, so money can't be spent twice. The database itself also refuses a balance below zero.\n- **History:** every accepted movement is kept in the `wallet_requests` table, so you can trace a balance back.\n\n## Where the document left room\n- Refusals are remembered too. After a `409`, the same key keeps answering `409`, even if money has come in since. A new attempt needs a new key.\n- A request that moves money without an `Idempotency-Key` gets `400`.\n- `500.0` and `\"500\"` are refused with `400`; only a plain `500` counts. An amount too large to store also gets `400`.\n- Account names must match exactly: `Ali` and `ali` are different accounts.\n- Sending money to yourself answers `200` and changes nothing, or `409` if you don't have that much.\n- Successful movements return `{\"result\":\"done\"}`, and refusals return `{\"error\":\"...\"}`.\n\nThe main code is in `app/Services/Wallet.php` and `app/Http/Controllers/WalletController.php`."
+  }
+ ]
+}

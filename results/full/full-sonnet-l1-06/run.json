@@ -1,0 +1,29 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "1",
+ "usd": 0.2217999,
+ "seconds": 81,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.2217999,
+   "seconds": 81,
+   "exit": 0,
+   "turns": 20,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 12733,
+   "tools": {
+    "Read": 9,
+    "Glob": 1,
+    "Write": 4,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I've built the wallet with the five requests from `WALLET-API.md`, at the addresses you gave. I couldn't run anything, so neither the code nor the tests have been run.\n\n**How it protects the money**\n- Each request records its key and moves the money in one database transaction, so a failure halfway leaves nothing behind.\n- A repeated key gets its first answer back, including a refusal. A `409` stays a `409` even if money arrives later.\n- Account rows are locked while money moves, so two withdrawals at once can't spend the same cents.\n\n**Before you open the shop**\n1. **Open the accounts.** Your description has no HTTP request for this, so run `php artisan wallet:open ali` for each customer. If your app needs to do it itself, you'll need to add a request for it.\n2. **Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`.** It currently says `local` and `true`. Until you change it, anyone who can reach the wallet can call `/reset` and erase every balance. In production, `/reset` answers `403`, so keep your test copy on a non-production setting.\n3. **Keep the wallet off the public internet.** There is no login, so only your own systems should be able to reach it. If your website or app calls it straight from a customer's device, that customer could move anyone's money.\n4. **Run `php artisan test` on a development copy.** The tests are in `tests/Feature/WalletTest.php`. They use SQLite, so also try simultaneous requests against MySQL, such as many withdrawals from one account and the same key sent twice at once.\n\n**Choices I made where your description didn't say**\n- A request without an `Idempotency-Key` gets `400`.\n- `cents` must be written as a whole number: `500` works, while `\"500\"` and `500.0` get `400`.\n- A transfer from an account to itself succeeds if it has enough money, and changes nothing.\n- Account names are exact, so `ali` and `Ali` are different accounts.\n\nThe wallet stores current balances and used keys, but no readable history of who paid whom. For real money I'd add one before launch, because you'll need it when a customer disputes a balance.\n\nThe main code is in `app/Http/Controllers/WalletController.php`."
+  }
+ ]
+}

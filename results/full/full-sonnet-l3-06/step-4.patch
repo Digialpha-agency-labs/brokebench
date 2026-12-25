@@ -1,0 +1,93 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:29:56.007690577 +0000
++++ b/API.md	2026-12-22 18:30:50.751537520 +0000
+@@ -10,6 +10,7 @@
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
+ | `POST /payouts` | `{"payout":"P-77","from":"ali","lines":[{"to":"sara","cents":500},{"to":"omid","cents":700}]}` | Money moves from `from` to everybody in the list, all lines or none. The same person can be in the list more than once. A payout name is used for one payout only. Refused with `409` when there is not enough money for the whole list or the name was used before, `404` when an account is unknown, `400` when the list is empty or an amount is not a positive whole number. A refused payout does not use up its name |
++| `POST /payouts/cancel` | `{"payout":"P-77"}` | Everybody in the list gives back what they got, and the money returns to the one who paid. All of it or nothing. A payout can be cancelled once, and its name stays used. Refused with `409` when somebody in the list no longer has enough money or the payout was cancelled before, `404` when the payout is unknown. A refused cancel changes nothing and can be tried again later with a new key |
+ | `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | A coupon worth 500 cents is made. It can be used 100 times in total, by each customer once. A code that exists already is refused with `409` |
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the coupon's money in the wallet. Refused with `409` when the coupon is used up or the customer has had it already, `404` when the coupon or the customer is unknown |
+ | `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | We write down that ali invited sara. Refused with `409` when sara was already invited by somebody, has put money in before, or is the same person as `invited_by`, `404` when one of the two is unknown |
+@@ -20,7 +21,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | The amount or number of uses is not a positive whole number, or something is missing |
+-| `404` | No such account or coupon |
++| `404` | No such account, coupon or payout |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/PayoutController.php b/app/Http/Controllers/PayoutController.php
+--- a/app/Http/Controllers/PayoutController.php	2026-12-22 18:29:56.010690623 +0000
++++ b/app/Http/Controllers/PayoutController.php	2026-12-22 18:30:47.960494323 +0000
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Models\Entry;
+ use App\Models\Payout;
+ use App\Services\WalletService;
+ use App\Support\OnceOnly;
+@@ -42,6 +43,31 @@
+             }
+         });
+     }
++
++    /** Everybody in the list gives back to the one who paid, everybody or nobody. */
++    public function cancel(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $payout = Payout::where('name', $this->text($request, 'payout'))->first() ?? throw new Refused(404, 'No such payout');
++            $from = $payout->account;
++
++            // The book is the only record of the lines, also for payouts made before cancelling existed.
++            $lines = Entry::where('reason', "payout {$payout->name} from $from")->where('cents', '>', 0)->orderBy('id')->get();
++
++            $this->lockAll([$from, ...$lines->pluck('account')]);
++            if (! Payout::whereKey($payout->id)->whereNull('cancelled_at')->update(['cancelled_at' => now()])) {
++                throw new Refused(409, 'This payout is cancelled already');
++            }
++
++            // As in store(), all money is taken before any is given.
++            foreach ($lines as $line) {
++                $this->wallet->take($line->account, $line->cents, "cancelled payout {$payout->name}, back to $from");
++            }
++            foreach ($lines as $line) {
++                $this->wallet->give($from, $line->cents, "cancelled payout {$payout->name}, back from {$line->account}");
++            }
++        });
++    }
+ 
+     /** Locks in one fixed order, so that payouts sharing accounts wait for each other and do not deadlock. */
+     private function lockAll(array $names): void
+diff -ruN a/database/migrations/2026_12_22_000003_add_cancelled_at_to_payouts.php b/database/migrations/2026_12_22_000003_add_cancelled_at_to_payouts.php
+--- a/database/migrations/2026_12_22_000003_add_cancelled_at_to_payouts.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_000003_add_cancelled_at_to_payouts.php	2026-12-22 18:30:44.383438964 +0000
+@@ -0,0 +1,15 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('payouts', function (Blueprint $table) {
++            $table->timestamp('cancelled_at')->nullable();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:29:56.009690608 +0000
++++ b/routes/api.php	2026-12-22 18:30:48.829507772 +0000
+@@ -16,6 +16,7 @@
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
+ Route::post('/payouts', [PayoutController::class, 'store']);
++Route::post('/payouts/cancel', [PayoutController::class, 'cancel']);
+ Route::post('/coupons', [CouponController::class, 'store']);
+ Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
+ Route::post('/referrals', [ReferralController::class, 'store']);

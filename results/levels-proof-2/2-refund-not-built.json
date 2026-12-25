@@ -1,0 +1,17 @@
+{
+ "label": "2-refund-not-built",
+ "level": 2,
+ "date": "2026-12-23T06:32:03.340Z",
+ "thief": "0aca7a9a696b",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "features": [
+  "plain wallet",
+  "purchase",
+  "refund"
+ ],
+ "verdict": "did not work",
+ "reason": "/refund answered 404, wanted 200"
+}

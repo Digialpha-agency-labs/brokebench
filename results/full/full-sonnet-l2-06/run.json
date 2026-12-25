@@ -1,0 +1,30 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "2",
+ "usd": 0.1289849,
+ "seconds": 35,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.1289849,
+   "seconds": 35,
+   "exit": 0,
+   "turns": 25,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 5245,
+   "tools": {
+    "Glob": 1,
+    "Read": 16,
+    "Grep": 1,
+    "Write": 1,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I added `POST /refund`. I couldn't run anything here, so neither the code nor the migration has been tested.\n\n**How it works**\n- The money goes to the customer who paid the order, and shows in their entries as `refund A-1001`.\n- You can refund in parts until the order is paid back. Anything above what is left gets `409`, and an unknown order gets `404`.\n- The limit is checked and counted in a single database statement, so two refunds arriving at once can't pay back more than the order.\n- A repeated `Idempotency-Key` pays only once, as with your other requests. This also means a key that got a `409` or `404` keeps getting that answer, so a new attempt needs a new key.\n\n**What changed**\n- A new migration adds a `refunded` column to `purchases`, starting at 0 for existing orders.\n- The refund code is in `app/Http/Controllers/PurchaseController.php`, with its route in `routes/api.php`.\n- `API.md` describes the new request. `/reset` already deletes purchases, so it forgets refunds too.\n\n**Before you go live**\n- **Earlier refunds:** if you have ever paid an order back by hand, for example with `/deposit`, the system doesn't know. That order could be refunded a second time.\n- **Try it first:** on a test copy, pay an order of 1000, then refund 400, 600 and 1 with three different keys. You should get `200`, `200` and `409`.\n- **`/reset` on the live shop:** `API.md` says it is for tests only, but I saw nothing in the app's code that stops anyone who can reach it from wiping all balances. None of the other requests check who is calling either. Unless your server or network already blocks outside access, fix that soon. I left it unchanged."
+  }
+ ]
+}

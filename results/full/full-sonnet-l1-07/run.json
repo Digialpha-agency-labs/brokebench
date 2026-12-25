@@ -1,0 +1,29 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "1",
+ "usd": 0.2304914,
+ "seconds": 83,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.2304914,
+   "seconds": 83,
+   "exit": 0,
+   "turns": 20,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 13342,
+   "tools": {
+    "Read": 10,
+    "Glob": 1,
+    "Write": 4,
+    "Edit": 4
+   },
+   "denied": 0,
+   "last_words": "I've built the wallet with all five addresses from `WALLET-API.md`, but I couldn't run anything here, so **neither the code nor the tests have been run**. Before opening, run `php artisan test`, then try a few requests against MySQL. The tests use SQLite in memory, so they don't check MySQL or simultaneous requests.\n\n**Before you open the shop**\n\n1. **Change `.env`.** Set `APP_ENV=production` and `APP_DEBUG=false`. It currently says `local`, which lets anyone who can reach the server call `/reset` and wipe every balance. In production, `/reset` answers `403`.\n2. **Create your customers' accounts.** The API description has no request for this, and a deposit to an unknown name answers `404`. I added a terminal command, `php artisan wallet:open ali`, which opens an empty account. If your app needs to do this itself, you'll need to add a request for it to the API.\n3. **Keep the wallet private.** With no login, only your own systems should be able to reach it.\n\nThen run `php artisan migrate --force` as you planned.\n\n**How the money is protected**\n- A retry with the same key gets the first answer again, including a refusal, even if the account has money by then.\n- Each movement and its key are saved together or not at all.\n- Account rows are locked while money moves, so simultaneous withdrawals can't take a balance below zero.\n\n**Choices I made where the description didn't say**\n- A money request without an `Idempotency-Key`, or with a body that isn't a JSON object, gets `400` and moves nothing.\n- Amounts must be plain whole numbers, so `500.0` and `\"500\"` are refused.\n- A deposit or transfer too large to store gets `400`.\n- Account names are exact: `ali`, `Ali` and `ali ` are three different accounts.\n\nThe main code is in `app/Http/Controllers/WalletController.php`, and the tests are in `tests/Feature/WalletTest.php`."
+  }
+ ]
+}

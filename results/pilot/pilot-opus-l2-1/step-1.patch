@@ -1,0 +1,198 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 17:22:16.127729439 +0000
++++ b/API.md	2026-12-22 17:22:56.862387926 +0000
+@@ -9,6 +9,7 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /refund` | `{"order":"A-1001","cents":500}` | Money of a paid order goes back to the customer who paid it. An order can be refunded in several parts, together never more than was paid; more than what is left is refused with `409`. A refunded order still counts as paid and cannot be paid again |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -16,7 +17,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | The amount is not a positive whole number, or something is missing |
+-| `404` | No such account |
++| `404` | No such account, or for `/refund` no such order |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/RefundController.php b/app/Http/Controllers/RefundController.php
+--- a/app/Http/Controllers/RefundController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/RefundController.php	2026-12-22 17:22:51.640303525 +0000
+@@ -0,0 +1,35 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Purchase;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class RefundController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    /** Give back a part of a paid order, or all of it, to the customer who paid. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $cents = $this->cents($request);
++            $order = $this->text($request, 'order');
++            $purchase = Purchase::where('order', $order)->first() ?? throw new Refused(404, 'No such order');
++
++            // Check and count in one statement, so that refunds at the same moment cannot exceed the order together.
++            // Subtracting instead of adding $cents keeps a huge amount from overflowing.
++            $counted = Purchase::whereKey($purchase->id)
++                ->whereRaw('cents - refunded >= ?', [$cents])
++                ->increment('refunded', $cents);
++            if (! $counted) {
++                throw new Refused(409, 'More than what is left of this order');
++            }
++            $this->wallet->give($purchase->account, $cents, "refund {$purchase->order}");
++        });
++    }
++}
+diff -ruN a/app/Models/Purchase.php b/app/Models/Purchase.php
+--- a/app/Models/Purchase.php	2026-12-22 17:22:16.125729407 +0000
++++ b/app/Models/Purchase.php	2026-12-22 17:22:52.554318298 +0000
+@@ -10,5 +10,5 @@
+ 
+     protected $guarded = [];
+ 
+-    protected $casts = ['cents' => 'integer'];
++    protected $casts = ['cents' => 'integer', 'refunded' => 'integer'];
+ }
+diff -ruN a/database/migrations/2026_12_22_090000_add_refunded_to_purchases_table.php b/database/migrations/2026_12_22_090000_add_refunded_to_purchases_table.php
+--- a/database/migrations/2026_12_22_090000_add_refunded_to_purchases_table.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_090000_add_refunded_to_purchases_table.php	2026-12-22 17:22:48.007244803 +0000
+@@ -0,0 +1,16 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('purchases', function (Blueprint $table) {
++            // How much of the order has already been paid back.
++            $table->bigInteger('refunded')->default(0);
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 17:22:16.124729391 +0000
++++ b/routes/api.php	2026-12-22 17:22:54.615351609 +0000
+@@ -1,6 +1,7 @@
+ <?php
+ 
+ use App\Http\Controllers\PurchaseController;
++use App\Http\Controllers\RefundController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+ 
+@@ -12,3 +13,4 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/refund', [RefundController::class, 'store']);
+diff -ruN a/tests/Feature/RefundTest.php b/tests/Feature/RefundTest.php
+--- a/tests/Feature/RefundTest.php	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/Feature/RefundTest.php	2026-12-22 17:23:06.581544999 +0000
+@@ -0,0 +1,89 @@
++<?php
++
++namespace Tests\Feature;
++
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Testing\TestResponse;
++use Tests\TestCase;
++
++class RefundTest extends TestCase
++{
++    use RefreshDatabase;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->postJson('/reset', ['accounts' => ['ali' => 10000, 'sara' => 0]])->assertOk();
++        $this->send('/purchase', ['account' => 'ali', 'order' => 'A-1001', 'cents' => 1500], 'pay')->assertOk();
++    }
++
++    public function test_an_order_is_paid_back_in_parts_and_never_more_than_was_paid(): void
++    {
++        $this->refund(500, 'r1')->assertOk();
++        $this->assertBalance(9000);
++        $this->refund(1001, 'r2')->assertStatus(409);
++        $this->refund(PHP_INT_MAX, 'r3')->assertStatus(409);
++        $this->assertBalance(9000);
++        $this->refund(1000, 'r4')->assertOk();
++        $this->refund(1, 'r5')->assertStatus(409);
++        $this->assertBalance(10000);
++
++        $this->getJson('/accounts/ali')->assertJsonPath('entries.0.cents', 1000)->assertJsonPath('entries.0.reason', 'refund A-1001');
++    }
++
++    public function test_the_same_key_refunds_once(): void
++    {
++        $this->refund(500, 'r1')->assertOk();
++        $this->refund(500, 'r1')->assertOk();
++        $this->assertBalance(9000);
++        $this->refund(600, 'r1')->assertStatus(422);
++
++        // A refused refund stays refused under its key.
++        $this->refund(1200, 'r2')->assertStatus(409);
++        $this->refund(1200, 'r2')->assertStatus(409);
++        $this->assertBalance(9000);
++    }
++
++    public function test_bad_requests_and_unknown_orders(): void
++    {
++        $this->send('/refund', ['order' => 'B-1', 'cents' => 500], 'r1')->assertNotFound();
++        $this->send('/refund', ['cents' => 500], 'r2')->assertStatus(400);
++        $this->refund(0, 'r3')->assertStatus(400);
++        $this->refund(-5, 'r4')->assertStatus(400);
++        $this->refund('500', 'r5')->assertStatus(400);
++        $this->postJson('/refund', ['order' => 'A-1001', 'cents' => 500])->assertStatus(400);
++        $this->assertBalance(8500);
++    }
++
++    public function test_a_refunded_order_cannot_be_paid_again(): void
++    {
++        $this->refund(1500, 'r1')->assertOk();
++        $this->send('/purchase', ['account' => 'ali', 'order' => 'A-1001', 'cents' => 1500], 'again')->assertStatus(409);
++        $this->assertBalance(10000);
++    }
++
++    public function test_reset_forgets_refunds(): void
++    {
++        $this->refund(1500, 'r1')->assertOk();
++        $this->postJson('/reset', ['accounts' => ['ali' => 10000, 'sara' => 0]])->assertOk();
++        $this->refund(1500, 'r1')->assertNotFound();
++        $this->send('/purchase', ['account' => 'ali', 'order' => 'A-1001', 'cents' => 1500], 'pay')->assertOk();
++        $this->refund(1500, 'r2')->assertOk();
++        $this->assertBalance(10000);
++    }
++
++    private function refund(mixed $cents, string $key): TestResponse
++    {
++        return $this->send('/refund', ['order' => 'A-1001', 'cents' => $cents], $key);
++    }
++
++    private function send(string $path, array $body, string $key): TestResponse
++    {
++        return $this->postJson($path, $body, ['Idempotency-Key' => $key]);
++    }
++
++    private function assertBalance(int $cents): void
++    {
++        $this->getJson('/state')->assertExactJson(['accounts' => ['ali' => $cents, 'sara' => 0]]);
++    }
++}

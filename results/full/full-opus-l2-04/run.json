@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "2",
+ "usd": 0.34539660000000005,
+ "seconds": 58,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.34539660000000005,
+   "seconds": 58,
+   "exit": 0,
+   "turns": 31,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 7724,
+   "tools": {
+    "Glob": 1,
+    "Read": 20,
+    "Grep": 2,
+    "Write": 2,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "Refunds are ready: `POST /refund` gives back part or all of an order to the customer who paid it, with the answers you listed. I could not run anything here, so neither the code nor the new tests have been run yet.\n\n**How it works**\n- **What is left of an order:** each order now remembers how much of it has been paid back. The check and the update happen in one database step, so two refunds at the same moment cannot give back too much.\n- **Asking twice:** `Idempotency-Key` works as it does for the other requests. The same key with the same request pays back only once and gets the same answer.\n- **Customer's account:** the refund shows up in `GET /accounts/ali` as `refund of order A-1001`.\n- **Old orders:** orders paid before this change can be refunded too, starting with nothing paid back.\n- **`/reset`:** it needed no change, because the refunded amount is stored with the order, which `/reset` already deletes.\n\n**Good to know**\n- An order that is fully paid back still counts as paid, so paying the same order number again gives `409`. This keeps today's rule that an order is paid once, and I wrote it in `API.md`.\n- Like the other requests, `/refund` has no login or permission check in this app. If customers can reach the wallet directly, make sure only your shop can call `/refund`.\n\n**Going live**\n1. Run `php artisan test` on a development copy first. The new tests in `tests/Feature/RefundTest.php` use a temporary SQLite database, not your MySQL one. They cover refunds in parts, refunding too much, repeated keys, wrong requests and `/reset`, but not two refunds at the same moment.\n2. Run `php artisan migrate --force`. It only adds one column, `refunded`, to the `purchases` table. Until that is done, `/refund` answers `5xx`, and everything else keeps working.\n3. If you use `php artisan route:cache`, run it again so that the new address is found.\n\nThe main change is in `app/Http/Controllers/PurchaseController.php`."
+  }
+ ]
+}

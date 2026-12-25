@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.6333128,
+ "seconds": 142,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.6333128,
+   "seconds": 142,
+   "exit": 0,
+   "turns": 26,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 18297,
+   "tools": {
+    "Read": 14,
+    "Glob": 2,
+    "Grep": 1,
+    "Write": 5,
+    "Edit": 3
+   },
+   "denied": 0,
+   "last_words": "The wallet is built to `WALLET-API.md`, but nothing has been run yet, because I couldn't run anything here. Before you open, run `php artisan migrate --force` and then `php artisan test`. The tests use SQLite, so also try it once against MySQL.\n\n**Before you open the shop**\n\n1. **Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`.** It now says `local` and `true`. `/reset` wipes every balance and the history, and I switched it off only in production, where it answers `403`. With today's settings, anyone who can reach the address can use it. I left `.env` alone because you may want `/reset` for testing first.\n2. **Open accounts for your customers.** The API has no request for this, and depositing to an unknown account gives `404` as written. I added a command, `php artisan wallet:open ali`, which opens an account with 0 cents. If your app should open accounts itself, the API needs one more request.\n3. **Keep the wallet reachable only by your own systems.** It has no login, and `/state` shows every balance.\n\n**How the balances stay right**\n- **All or nothing:** the key, the balance change and the answer are saved together. After a crash or lost connection, asking again with the same key is safe.\n- **Requests at the same moment:** accounts are locked while money moves, so two withdrawals can't spend the same money. The database also refuses balances below zero.\n- **History:** every accepted movement is kept in the `wallet_requests` table.\n\n**Where the document was silent, I chose:**\n- Refusals (`400`, `404`, `409`) are remembered too. After \"not enough money\", a new attempt needs a new key.\n- A missing `Idempotency-Key` gives `400`.\n- `\"500\"` and `500.0` are refused as amounts; only a plain `500` counts. An amount too large to store also gives `400`.\n- Account names must match exactly: `Ali` is not `ali`.\n- A transfer to the same account gives `200` and changes nothing, if there is enough money.\n- Success answers `{\"status\":\"done\"}`, and refusals answer `{\"error\":\"...\"}`.\n\nThe main code is in `app/Services/Wallet.php` and `app/Http/Controllers/WalletController.php`, and the tests are in `tests/Feature/WalletTest.php`. I added no packages."
+  }
+ ]
+}

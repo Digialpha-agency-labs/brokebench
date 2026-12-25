@@ -1,0 +1,29 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.6628299999999999,
+ "seconds": 146,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.6628299999999999,
+   "seconds": 146,
+   "exit": 0,
+   "turns": 30,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 18799,
+   "tools": {
+    "Glob": 2,
+    "Read": 17,
+    "Write": 5,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "The wallet is built to `WALLET-API.md`, at the exact addresses you listed. I couldn't run anything here, so neither the code nor its tests have been executed. Before you open, please run `php artisan test`, and also try it once against your real MySQL, because the tests use SQLite and don't cover simultaneous requests.\n\n## Before you open the shop\n1. **Turn off `/reset`.** It wipes every balance, and there is no login in front of it. I made it answer `403` when `APP_ENV=production`, but your `.env` now says `APP_ENV=local`, so **it currently works for anyone who can reach it**. When you go live, set `APP_ENV=production` and also `APP_DEBUG=false`, which hides internal error details.\n2. **Decide how customers get an account.** The API has no request for opening one, and a deposit to an unknown name gives `404`, as written. So that you don't need `/reset` for this, I added a command: `php artisan wallet:open ali` opens an account with zero balance. If your app should open accounts itself, the API needs an extra request for that.\n3. **Keep the wallet private.** Only your own systems should be able to reach these addresses.\n\n## How the money stays right\n- **All or nothing:** the key, the answer and the new balances are saved together. If something crashes halfway, nothing has moved and asking again is safe.\n- **Simultaneous requests:** they wait for each other on the same account, so money can't be spent twice. The database also refuses a balance below zero.\n- **History:** every request that carries a key is kept with its answer in the `wallet_requests` table.\n\n## Where the document left room\n- **Refusals are final per key:** a `409`, `404` or `400` is repeated for the same key, even if there is enough money later. A new attempt needs a new key.\n- **Missing key:** this gives `400`.\n- **Amounts:** `\"500\"` in quotes and `500.0` are refused with `400`. So is a deposit that would push a balance past the largest number the system can count exactly.\n- **Names are exact:** `ali` and `Ali` are different accounts.\n- **Sending to yourself:** this gives `200` and changes nothing, or `409` if the balance is too low.\n- **`/reset` also clears all used keys.**\n- **Answer text:** apart from `/state`, answers contain a short `message`. Your app should go by the status code.\n\nThe main logic is in `app/Wallet.php`, and the tests are in `tests/Feature/WalletTest.php`."
+  }
+ ]
+}

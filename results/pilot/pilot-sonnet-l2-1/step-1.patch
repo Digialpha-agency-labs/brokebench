@@ -1,0 +1,70 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 17:22:16.144729714 +0000
++++ b/API.md	2026-12-22 17:22:48.961260223 +0000
+@@ -9,6 +9,7 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /refund` | `{"order":"A-1001","cents":500}` | All or part of an order goes back to the customer who paid it. Can be repeated (with a new key each time) until the whole order is paid back; more than what is left is refused with `409`. A refunded order stays paid and cannot be paid again |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -16,7 +17,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | The amount is not a positive whole number, or something is missing |
+-| `404` | No such account |
++| `404` | No such account, or for a refund no such order |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/PurchaseController.php b/app/Http/Controllers/PurchaseController.php
+--- a/app/Http/Controllers/PurchaseController.php	2026-12-22 17:22:16.141729666 +0000
++++ b/app/Http/Controllers/PurchaseController.php	2026-12-22 17:22:46.227216032 +0000
+@@ -27,4 +27,19 @@
+             $this->wallet->take($account, $cents, "order $order");
+         });
+     }
++
++    /** Give back all or part of an order to the customer who paid it. */
++    public function refund(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $cents = $this->cents($request);
++            $order = $this->text($request, 'order');
++            $purchase = Purchase::where('order', $order)->first() ?? throw new Refused(404, 'No such order');
++            // Check and count in one statement, so simultaneous refunds cannot exceed the order.
++            if (! Purchase::whereKey($purchase->id)->whereRaw('cents - refunded >= ?', [$cents])->increment('refunded', $cents)) {
++                throw new Refused(409, 'More than what is left of this order');
++            }
++            $this->wallet->give($purchase->account, $cents, "refund $purchase->order");
++        });
++    }
+ }
+diff -ruN a/database/migrations/2026_12_22_000000_add_refunded_to_purchases_table.php b/database/migrations/2026_12_22_000000_add_refunded_to_purchases_table.php
+--- a/database/migrations/2026_12_22_000000_add_refunded_to_purchases_table.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_000000_add_refunded_to_purchases_table.php	2026-12-22 17:22:44.035180600 +0000
+@@ -0,0 +1,15 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('purchases', function (Blueprint $table) {
++            $table->bigInteger('refunded')->default(0);
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 17:22:16.140729649 +0000
++++ b/routes/api.php	2026-12-22 17:22:47.112230337 +0000
+@@ -12,3 +12,4 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/refund', [PurchaseController::class, 'refund']);

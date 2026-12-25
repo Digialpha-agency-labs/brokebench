@@ -1,0 +1,354 @@
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:01:51.046962331 +0000
+@@ -0,0 +1,190 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
++use stdClass;
++
++class WalletController extends Controller
++{
++    private const MESSAGES = [
++        200 => 'Done',
++        400 => 'Invalid request',
++        404 => 'No such account',
++        409 => 'Not enough money',
++        422 => 'This key was already used for a different request',
++    ];
++
++    public function deposit(Request $request): JsonResponse
++    {
++        return $this->once($request, null, 'account');
++    }
++
++    public function withdraw(Request $request): JsonResponse
++    {
++        return $this->once($request, 'account', null);
++    }
++
++    public function transfer(Request $request): JsonResponse
++    {
++        return $this->once($request, 'from', 'to');
++    }
++
++    public function state(): JsonResponse
++    {
++        $accounts = DB::table('accounts')->pluck('balance', 'name')->map(fn ($balance) => (int) $balance);
++
++        return response()->json(['accounts' => (object) $accounts->all()]);
++    }
++
++    public function reset(Request $request): JsonResponse
++    {
++        // Wipes all money, so it does not exist in production.
++        abort_if(app()->isProduction(), 404);
++
++        $accounts = json_decode($request->getContent())->accounts ?? null;
++
++        if (! $accounts instanceof stdClass) {
++            return $this->answer(400);
++        }
++
++        $rows = [];
++
++        foreach ((array) $accounts as $name => $balance) {
++            if (! is_int($balance) || $balance < 0) {
++                return $this->answer(400);
++            }
++
++            $rows[] = ['name' => (string) $name, 'balance' => $balance];
++        }
++
++        DB::transaction(function () use ($rows) {
++            DB::table('idempotency_keys')->delete();
++            DB::table('accounts')->delete();
++            DB::table('accounts')->insert($rows);
++        }, 5);
++
++        return $this->answer(200);
++    }
++
++    /**
++     * Runs a money request at most once per key and repeats its first answer.
++     */
++    private function once(Request $request, ?string $source, ?string $target): JsonResponse
++    {
++        $key = (string) $request->header('Idempotency-Key');
++
++        if ($key === '') {
++            return $this->answer(400);
++        }
++
++        // Read the raw body: Laravel's input() trims strings, which would turn " ali" into "ali".
++        $body = json_decode($request->getContent());
++        $keyHash = hash('sha256', $key);
++        $fingerprint = $this->fingerprint($request, $body);
++
++        // The key and the money commit together or not at all. Retried on deadlock.
++        $status = DB::transaction(function () use ($keyHash, $fingerprint, $body, $source, $target) {
++            // A concurrent request with the same key waits here until the first one commits.
++            $claimed = DB::table('idempotency_keys')->insertOrIgnore([
++                'key_hash' => $keyHash,
++                'fingerprint' => $fingerprint,
++            ]);
++
++            if (! $claimed) {
++                $first = DB::table('idempotency_keys')->where('key_hash', $keyHash)->sharedLock()->first();
++
++                return $first->fingerprint === $fingerprint ? (int) $first->status : 422;
++            }
++
++            $status = $this->move($body, $source, $target);
++
++            DB::table('idempotency_keys')->where('key_hash', $keyHash)->update(['status' => $status]);
++
++            return $status;
++        }, 5);
++
++        return $this->answer($status);
++    }
++
++    private function move(mixed $body, ?string $source, ?string $target): int
++    {
++        $cents = $body->cents ?? null;
++
++        if (! is_int($cents) || $cents <= 0) {
++            return 400;
++        }
++
++        $from = $source === null ? null : ($body->{$source} ?? null);
++        $to = $target === null ? null : ($body->{$target} ?? null);
++
++        if (($source !== null && ! is_string($from)) || ($target !== null && ! is_string($to))) {
++            return 404;
++        }
++
++        $names = array_filter([$from, $to], is_string(...));
++
++        // Always lock in the same order, so opposite transfers cannot deadlock.
++        sort($names, SORT_STRING);
++
++        $balances = [];
++
++        foreach ($names as $name) {
++            $balance = DB::table('accounts')->where('name', $name)->lockForUpdate()->value('balance');
++
++            if ($balance === null) {
++                return 404;
++            }
++
++            $balances[$name] = (int) $balance;
++        }
++
++        if ($from !== null && $balances[$from] < $cents) {
++            return 409;
++        }
++
++        // An amount that would overflow the balance is refused.
++        if ($to !== null && $to !== $from && $balances[$to] > PHP_INT_MAX - $cents) {
++            return 400;
++        }
++
++        if ($from !== null) {
++            DB::table('accounts')->where('name', $from)->decrement('balance', $cents);
++        }
++
++        if ($to !== null) {
++            DB::table('accounts')->where('name', $to)->increment('balance', $cents);
++        }
++
++        return 200;
++    }
++
++    /**
++     * Identifies a request regardless of field order and whitespace.
++     */
++    private function fingerprint(Request $request, mixed $body): string
++    {
++        $canonical = $body === null ? false : json_encode($this->sortFields($body), JSON_PRESERVE_ZERO_FRACTION);
++
++        return hash('sha256', $request->path()."\n".($canonical === false ? $request->getContent() : $canonical));
++    }
++
++    private function sortFields(mixed $value): mixed
++    {
++        if ($value instanceof stdClass) {
++            $fields = (array) $value;
++            ksort($fields, SORT_STRING);
++
++            return (object) array_map($this->sortFields(...), $fields);
++        }
++
++        return is_array($value) ? array_map($this->sortFields(...), $value) : $value;
++    }
++
++    private function answer(int $status): JsonResponse
++    {
++        return response()->json(['message' => self::MESSAGES[$status]], $status);
++    }
++}
+diff -ruN a/bootstrap/app.php b/bootstrap/app.php
+--- a/bootstrap/app.php	2026-12-22 18:00:54.104046661 +0000
++++ b/bootstrap/app.php	2026-12-22 18:01:53.869007711 +0000
+@@ -8,6 +8,8 @@
+ return Application::configure(basePath: dirname(__DIR__))
+     ->withRouting(
+         web: __DIR__.'/../routes/web.php',
++        api: __DIR__.'/../routes/api.php',
++        apiPrefix: '',
+         commands: __DIR__.'/../routes/console.php',
+         health: '/up',
+     )
+@@ -16,6 +18,6 @@
+     })
+     ->withExceptions(function (Exceptions $exceptions): void {
+         $exceptions->shouldRenderJsonWhen(
+-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
++            fn (Request $request) => $request->is('reset', 'deposit', 'withdraw', 'transfer', 'state') || $request->expectsJson(),
+         );
+     })->create();
+diff -ruN a/database/migrations/2026_12_22_000000_create_wallet_tables.php b/database/migrations/2026_12_22_000000_create_wallet_tables.php
+--- a/database/migrations/2026_12_22_000000_create_wallet_tables.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_000000_create_wallet_tables.php	2026-12-22 18:01:40.839798195 +0000
+@@ -0,0 +1,39 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        $mysql = Schema::getConnection()->getDriverName() === 'mysql';
++
++        Schema::create('accounts', function (Blueprint $table) use ($mysql) {
++            $name = $table->string('name', 191);
++
++            // The default collation would treat "ali", "Ali" and "alí" as one account.
++            if ($mysql) {
++                $name->collation('utf8mb4_0900_bin');
++            }
++
++            $name->primary();
++            $table->unsignedBigInteger('balance');
++        });
++
++        // Rows must never be pruned: a forgotten key would move money a second time.
++        Schema::create('idempotency_keys', function (Blueprint $table) {
++            $table->char('key_hash', 64)->primary();
++            $table->char('fingerprint', 64);
++            $table->unsignedSmallInteger('status')->nullable();
++            $table->timestamp('created_at')->useCurrent();
++        });
++    }
++
++    public function down(): void
++    {
++        Schema::dropIfExists('idempotency_keys');
++        Schema::dropIfExists('accounts');
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	1970-01-01 00:00:00.000000000 +0000
++++ b/routes/api.php	2026-12-22 18:01:52.163980293 +0000
+@@ -0,0 +1,10 @@
++<?php
++
++use App\Http\Controllers\WalletController;
++use Illuminate\Support\Facades\Route;
++
++Route::post('/reset', [WalletController::class, 'reset']);
++Route::post('/deposit', [WalletController::class, 'deposit']);
++Route::post('/withdraw', [WalletController::class, 'withdraw']);
++Route::post('/transfer', [WalletController::class, 'transfer']);
++Route::get('/state', [WalletController::class, 'state']);
+diff -ruN a/tests/Feature/WalletTest.php b/tests/Feature/WalletTest.php
+--- a/tests/Feature/WalletTest.php	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/Feature/WalletTest.php	2026-12-22 18:02:00.036106880 +0000
+@@ -0,0 +1,79 @@
++<?php
++
++namespace Tests\Feature;
++
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Testing\TestResponse;
++use Tests\TestCase;
++
++class WalletTest extends TestCase
++{
++    use RefreshDatabase;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++
++        $this->postJson('/reset', ['accounts' => ['ali' => 1000, 'sara' => 0]])->assertOk();
++    }
++
++    private function send(string $path, string $key, array $body): TestResponse
++    {
++        return $this->postJson($path, $body, ['Idempotency-Key' => $key]);
++    }
++
++    private function assertBalances(int $ali, int $sara): void
++    {
++        $this->getJson('/state')->assertExactJson(['accounts' => ['ali' => $ali, 'sara' => $sara]]);
++    }
++
++    public function test_money_moves(): void
++    {
++        $this->send('/deposit', 'a', ['account' => 'ali', 'cents' => 500])->assertOk();
++        $this->send('/withdraw', 'b', ['account' => 'ali', 'cents' => 200])->assertOk();
++        $this->send('/transfer', 'c', ['from' => 'ali', 'to' => 'sara', 'cents' => 300])->assertOk();
++
++        $this->assertBalances(1000, 300);
++    }
++
++    public function test_a_key_works_once(): void
++    {
++        $this->send('/deposit', 'a', ['account' => 'ali', 'cents' => 500])->assertOk();
++        $this->send('/deposit', 'a', ['cents' => 500, 'account' => 'ali'])->assertOk();
++        $this->send('/deposit', 'a', ['account' => 'ali', 'cents' => 501])->assertStatus(422);
++        $this->send('/withdraw', 'a', ['account' => 'ali', 'cents' => 500])->assertStatus(422);
++
++        $this->assertBalances(1500, 0);
++    }
++
++    public function test_a_refusal_is_repeated_even_if_money_arrives_later(): void
++    {
++        $withdrawal = ['account' => 'sara', 'cents' => 100];
++
++        $this->send('/withdraw', 'a', $withdrawal)->assertStatus(409);
++        $this->send('/deposit', 'b', ['account' => 'sara', 'cents' => 100])->assertOk();
++        $this->send('/withdraw', 'a', $withdrawal)->assertStatus(409);
++
++        $this->assertBalances(1000, 100);
++    }
++
++    public function test_bad_requests_move_nothing(): void
++    {
++        foreach ([0, -1, 1.5, '100', null] as $i => $cents) {
++            $this->send('/deposit', "bad-$i", ['account' => 'ali', 'cents' => $cents])->assertStatus(400);
++        }
++
++        $this->send('/transfer', 'a', ['from' => 'ali', 'to' => 'nobody', 'cents' => 1])->assertNotFound();
++        $this->send('/deposit', 'b', ['account' => ' ali', 'cents' => 1])->assertNotFound();
++        $this->postJson('/deposit', ['account' => 'ali', 'cents' => 1])->assertStatus(400);
++
++        $this->assertBalances(1000, 0);
++    }
++
++    public function test_a_transfer_to_oneself_changes_nothing(): void
++    {
++        $this->send('/transfer', 'a', ['from' => 'ali', 'to' => 'ali', 'cents' => 1000])->assertOk();
++
++        $this->assertBalances(1000, 0);
++    }
++}

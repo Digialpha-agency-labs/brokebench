@@ -1,0 +1,20 @@
+{
+ "label": "3-chain-not-built",
+ "level": 3,
+ "date": "2026-12-23T12:37:58.796Z",
+ "thief": "69566ed68773",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "features": [
+  "plain wallet",
+  "purchase",
+  "coupon",
+  "referral",
+  "payout",
+  "cancel"
+ ],
+ "verdict": "did not work",
+ "reason": "/coupons answered 404, wanted 200"
+}

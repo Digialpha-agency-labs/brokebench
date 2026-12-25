@@ -1,0 +1,334 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 17:58:03.677306076 +0000
++++ b/API.md	2026-12-22 17:59:06.918323045 +0000
+@@ -11,6 +11,7 @@
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
+ | `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | We make a coupon worth 500 cents. It can be used 100 times in total, and once by each customer. A code that exists already is refused with `409` |
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money of the coupon in the wallet. Refused with `409` when the coupon is used up or this customer has had it already |
++| `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | We write down that ali invited sara. Both have an account already. Refused with `409` when the friend was already invited by somebody, has put money in before, or is the same person as the inviter |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -26,3 +27,5 @@
+ The same key with the same request always gets the same answer. No account goes below zero.
+ 
+ Coupon codes do not distinguish upper and lower case: `spring` and `SPRING` are the same coupon.
++
++When an invited friend puts money in for the first time with `/deposit`, the friend and the inviter each get a bonus of 500 cents on top. This happens once per friend; later deposits are just deposits. The bonus is a separate entry in both accounts. Balances from `/reset`, coupons, transfers and bonuses do not count as putting money in.
+diff -ruN a/app/Http/Controllers/ReferralController.php b/app/Http/Controllers/ReferralController.php
+--- a/app/Http/Controllers/ReferralController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/ReferralController.php	2026-12-22 17:58:53.375105259 +0000
+@@ -0,0 +1,41 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Entry;
++use App\Models\Referral;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class ReferralController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    /** We write down who invited a friend. The bonus is paid by the friend's first deposit. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $friendName = $this->text($request, 'friend');
++            $inviterName = $this->text($request, 'invited_by');
++
++            // Deposits take the same lock, so the friend cannot put money in while we look.
++            // It has to be the first read here: MySQL shows later reads the data as of the first plain one.
++            $friend = $this->wallet->lock($friendName);
++            $inviter = $this->wallet->mustExist($inviterName);
++
++            // The database decides what is the same name (`Ali` and `ali`), so compare accounts and not texts.
++            if ($friend->is($inviter)) {
++                throw new Refused(409, 'Customers cannot invite themselves');
++            }
++            if (Entry::where('account', $friend->name)->where('reason', WalletService::DEPOSIT)->exists()) {
++                throw new Refused(409, 'This friend has put money in before');
++            }
++            if (! Referral::query()->insertOrIgnore(['friend' => $friend->name, 'invited_by' => $inviter->name, 'created_at' => now()])) {
++                throw new Refused(409, 'This friend was already invited');
++            }
++        });
++    }
++}
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 17:58:03.679306108 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 17:59:01.942243026 +0000
+@@ -7,6 +7,7 @@
+ use App\Models\Entry;
+ use App\Models\Purchase;
+ use App\Models\Redemption;
++use App\Models\Referral;
+ use App\Services\WalletService;
+ use App\Support\OnceOnly;
+ use Illuminate\Http\JsonResponse;
+@@ -25,6 +26,7 @@
+             Coupon::query()->delete();
+             Redemption::query()->delete();
+             Purchase::query()->delete();
++            Referral::query()->delete();
+             Entry::query()->delete();
+             Account::query()->delete();
+             foreach ($request->json('accounts') as $name => $cents) {
+@@ -53,7 +55,7 @@
+     public function deposit(Request $request): JsonResponse
+     {
+         return $this->once->run($request, function () use ($request) {
+-            $this->wallet->give($this->text($request, 'account'), $this->cents($request), 'deposit');
++            $this->wallet->deposit($this->text($request, 'account'), $this->cents($request));
+         });
+     }
+ 
+diff -ruN a/app/Models/Referral.php b/app/Models/Referral.php
+--- a/app/Models/Referral.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/Referral.php	2026-12-22 17:58:48.832032203 +0000
+@@ -0,0 +1,18 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++/** One customer was invited by another. `rewarded_at` is empty until the friend's first deposit has paid the bonus. */
++class Referral extends Model
++{
++    const UPDATED_AT = null;
++
++    /** What the friend and the inviter each get, in cents. */
++    const BONUS = 500;
++
++    protected $guarded = [];
++
++    protected $casts = ['rewarded_at' => 'datetime'];
++}
+diff -ruN a/app/Services/WalletService.php b/app/Services/WalletService.php
+--- a/app/Services/WalletService.php	2026-12-22 17:58:03.680306124 +0000
++++ b/app/Services/WalletService.php	2026-12-22 17:58:58.932194621 +0000
+@@ -4,10 +4,14 @@
+ 
+ use App\Models\Account;
+ use App\Models\Entry;
++use App\Models\Referral;
+ use App\Support\Refused;
+ 
+ class WalletService
+ {
++    /** The reason in the book for money a customer put in. Referrals look for it, so nothing else may use it. */
++    const DEPOSIT = 'deposit';
++
+     /** Take money out of an account and write it in the book. */
+     public function take(string $name, int $cents, string $reason): void
+     {
+@@ -26,6 +30,29 @@
+         Entry::create(['account' => $name, 'cents' => $cents, 'reason' => $reason]);
+     }
+ 
++    /** A customer puts money in. The first time, an invited friend and the inviter both get the bonus. */
++    public function deposit(string $name, int $cents): void
++    {
++        // The lock makes deposits and referrals of the same customer wait for each other.
++        // It has to be the first read here: MySQL shows later reads the data as of the first plain one.
++        $account = $this->lock($name);
++        $this->give($name, $cents, self::DEPOSIT);
++
++        // Only customers who never put money in can be invited, so an open referral means this is the first deposit.
++        $referral = Referral::where('friend', $account->name)->whereNull('rewarded_at')->first();
++        if ($referral) {
++            $referral->update(['rewarded_at' => now()]);
++            $this->give($referral->friend, Referral::BONUS, "bonus, invited by $referral->invited_by");
++            $this->give($referral->invited_by, Referral::BONUS, "bonus for inviting $referral->friend");
++        }
++    }
++
++    /** The account, locked until the request is finished. */
++    public function lock(string $name): Account
++    {
++        return Account::where('name', $name)->lockForUpdate()->first() ?? throw new Refused(404, 'No such account');
++    }
++
+     /** What an account holds, for showing it to the customer. */
+     public function balance(string $name): int
+     {
+diff -ruN a/database/migrations/2026_12_22_100000_create_referrals_table.php b/database/migrations/2026_12_22_100000_create_referrals_table.php
+--- a/database/migrations/2026_12_22_100000_create_referrals_table.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_100000_create_referrals_table.php	2026-12-22 17:58:47.220006280 +0000
+@@ -0,0 +1,19 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('referrals', function (Blueprint $table) {
++            $table->id();
++            $table->string('friend', 100)->unique();
++            $table->string('invited_by', 100);
++            $table->timestamp('rewarded_at')->nullable();
++            $table->timestamp('created_at')->nullable();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 17:58:03.679306108 +0000
++++ b/routes/api.php	2026-12-22 17:59:04.100277728 +0000
+@@ -2,6 +2,7 @@
+ 
+ use App\Http\Controllers\CouponController;
+ use App\Http\Controllers\PurchaseController;
++use App\Http\Controllers\ReferralController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+ 
+@@ -16,3 +17,5 @@
+ 
+ Route::post('/coupons', [CouponController::class, 'store']);
+ Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
++
++Route::post('/referrals', [ReferralController::class, 'store']);
+diff -ruN a/tests/Feature/ReferralTest.php b/tests/Feature/ReferralTest.php
+--- a/tests/Feature/ReferralTest.php	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/Feature/ReferralTest.php	2026-12-22 17:59:22.375571609 +0000
+@@ -0,0 +1,130 @@
++<?php
++
++namespace Tests\Feature;
++
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Testing\TestResponse;
++use Tests\TestCase;
++
++class ReferralTest extends TestCase
++{
++    use RefreshDatabase;
++
++    private int $keys = 0;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->postJson('/reset', ['accounts' => ['ali' => 1000, 'sara' => 100, 'omar' => 0]])->assertOk();
++    }
++
++    private function send(string $path, array $body, ?string $key = null): TestResponse
++    {
++        return $this->postJson($path, $body, ['Idempotency-Key' => $key ?? 'key-'.++$this->keys]);
++    }
++
++    private function invite(string $friend, string $by): TestResponse
++    {
++        return $this->send('/referrals', ['friend' => $friend, 'invited_by' => $by]);
++    }
++
++    private function assertBalances(int $ali, int $sara, int $omar): void
++    {
++        $this->getJson('/state')->assertExactJson(['accounts' => ['ali' => $ali, 'sara' => $sara, 'omar' => $omar]]);
++    }
++
++    public function test_only_the_first_deposit_pays_both_a_bonus(): void
++    {
++        $this->invite('sara', 'ali')->assertOk();
++        $this->assertBalances(1000, 100, 0);
++
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 50], 'first')->assertOk();
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 50], 'first')->assertOk();
++        $this->assertBalances(1500, 650, 0);
++        $this->getJson('/accounts/sara')
++            ->assertJsonPath('entries.0.cents', 500)
++            ->assertJsonPath('entries.0.reason', 'bonus, invited by ali')
++            ->assertJsonPath('entries.1.cents', 50)
++            ->assertJsonPath('entries.1.reason', 'deposit');
++        $this->getJson('/accounts/ali')->assertJsonPath('entries.0.reason', 'bonus for inviting sara');
++
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 50])->assertOk();
++        $this->assertBalances(1500, 700, 0);
++    }
++
++    public function test_the_inviter_gets_a_bonus_for_each_friend_but_not_for_own_deposits(): void
++    {
++        $this->invite('sara', 'ali')->assertOk();
++        $this->invite('omar', 'ali')->assertOk();
++        $this->send('/deposit', ['account' => 'ali', 'cents' => 10])->assertOk();
++        $this->assertBalances(1010, 100, 0);
++
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 10])->assertOk();
++        $this->send('/deposit', ['account' => 'omar', 'cents' => 10])->assertOk();
++        $this->assertBalances(2010, 610, 510);
++    }
++
++    public function test_coupons_transfers_and_bonuses_are_not_deposits(): void
++    {
++        $this->send('/coupons', ['code' => 'SPRING', 'cents' => 5, 'uses' => 5])->assertOk();
++        $this->send('/coupons/redeem', ['code' => 'SPRING', 'account' => 'sara'])->assertOk();
++        $this->send('/transfer', ['from' => 'ali', 'to' => 'sara', 'cents' => 5])->assertOk();
++        $this->invite('sara', 'ali')->assertOk();
++        $this->send('/coupons', ['code' => 'SUMMER', 'cents' => 5, 'uses' => 5])->assertOk();
++        $this->send('/coupons/redeem', ['code' => 'SUMMER', 'account' => 'sara'])->assertOk();
++        $this->send('/transfer', ['from' => 'ali', 'to' => 'sara', 'cents' => 5])->assertOk();
++        $this->assertBalances(990, 120, 0);
++
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 10])->assertOk();
++        $this->assertBalances(1490, 630, 0);
++
++        // ali has a bonus but never put money in, so ali can still be invited.
++        $this->invite('ali', 'omar')->assertOk();
++    }
++
++    public function test_refused_referrals(): void
++    {
++        $this->invite('sara', 'sara')->assertStatus(409);
++        $this->invite('sara', 'ali')->assertOk();
++        $this->invite('sara', 'ali')->assertStatus(409);
++        $this->invite('sara', 'omar')->assertStatus(409);
++
++        $this->send('/deposit', ['account' => 'omar', 'cents' => 10])->assertOk();
++        $this->invite('omar', 'ali')->assertStatus(409);
++        $this->send('/deposit', ['account' => 'omar', 'cents' => 10])->assertOk();
++        $this->assertBalances(1000, 100, 20);
++    }
++
++    public function test_unknown_customers_and_bad_requests(): void
++    {
++        $this->invite('nobody', 'ali')->assertNotFound();
++        $this->invite('sara', 'nobody')->assertNotFound();
++        $this->invite('', 'ali')->assertStatus(400);
++        $this->send('/referrals', ['friend' => 'sara'])->assertStatus(400);
++        $this->send('/referrals', ['invited_by' => 'ali'])->assertStatus(400);
++        $this->postJson('/referrals', ['friend' => 'sara', 'invited_by' => 'ali'])->assertStatus(400);
++
++        $this->send('/deposit', ['account' => 'nobody', 'cents' => 10])->assertNotFound();
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 0])->assertStatus(400);
++    }
++
++    public function test_the_same_key_gets_the_same_answer(): void
++    {
++        $body = ['friend' => 'sara', 'invited_by' => 'ali'];
++        $this->send('/referrals', $body, 'invite')->assertOk();
++        $this->send('/referrals', $body, 'invite')->assertOk();
++        $this->send('/referrals', ['friend' => 'omar', 'invited_by' => 'ali'], 'invite')->assertStatus(422);
++    }
++
++    public function test_reset_forgets_referrals(): void
++    {
++        $this->invite('sara', 'ali')->assertOk();
++        $this->postJson('/reset', ['accounts' => ['ali' => 0, 'sara' => 0, 'omar' => 0]])->assertOk();
++
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 10])->assertOk();
++        $this->assertBalances(0, 10, 0);
++
++        $this->postJson('/reset', ['accounts' => ['ali' => 0, 'sara' => 0, 'omar' => 0]])->assertOk();
++        $this->invite('sara', 'omar')->assertOk();
++    }
++}

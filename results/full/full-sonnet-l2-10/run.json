@@ -1,0 +1,30 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "2",
+ "usd": 0.1345461,
+ "seconds": 41,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.1345461,
+   "seconds": 41,
+   "exit": 0,
+   "turns": 25,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 6190,
+   "tools": {
+    "Glob": 1,
+    "Read": 17,
+    "Grep": 1,
+    "Write": 1,
+    "Edit": 4
+   },
+   "denied": 0,
+   "last_words": "I've added `POST /refund`, but I couldn't run anything here, so it's untested.\n\n- **Behaviour:** an order can be refunded in parts up to what was paid, and the money goes to the customer who paid it. Refunds arriving at the same time can't both use the same remaining amount, and a repeated `Idempotency-Key` pays out only once.\n- **Changes:** the new code is in `PurchaseController.php`, with one route and an update to `API.md`. A new migration adds a `refunded` column to `purchases`, starting at 0, so existing orders can be refunded too.\n- **`/reset`:** it needed no change, because it already deletes purchases and the refunded amounts go with them.\n\nCheck these before going live:\n\n1. **Earlier manual refunds:** if you've ever paid someone back for an order by using `/deposit`, the system doesn't know, and that order can be refunded again in full.\n2. **Access:** I saw no login or key check on these routes in the app. Unless something in front of it blocks outsiders, anyone who can reach it can call `/refund`, `/deposit`, or `/reset`, which wipes every balance. `API.md` says `/reset` is for tests only, so block it on the live server.\n3. **Debug mode:** the `.env` in this copy has `APP_DEBUG=true`. If the live server has that too, turn it off, because error pages can expose internal details.\n\nFor a quick test on a non-live copy, pay an order of 1500, then refund 500, 1000 and 1, each with a new key. You should get `200`, `200` and `409`."
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:18:01.420743265 +0000
++++ b/API.md	2026-12-22 18:18:49.556470740 +0000
+@@ -10,6 +10,7 @@
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
+ | `POST /payouts` | `{"payout":"P-77","from":"ali","lines":[{"to":"sara","cents":500},{"to":"omid","cents":700}]}` | Money moves from one account to everybody in the list, either to all or to nobody. The same account can be in the list more than once. `from` needs enough for the whole list. A payout name is used for one payout only, a second one is refused with `409`. A refused payout does not use up the name |
++| `POST /payouts/cancel` | `{"payout":"P-77"}` | A payout is taken back: everybody in the list gives back what they got, and the money returns to the one who paid. Either all of it comes back or nothing does. Refused with `409` if somebody in the list no longer has enough money, or if the payout was cancelled before. A refused cancellation can be tried again later, with a new key. A cancelled payout keeps its name |
+ | `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | We make a coupon worth 500 cents that can be used 100 times in total. A code that exists already is refused with `409`. Upper and lower case are the same code |
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money in the wallet. Each customer can use a coupon once. A used up coupon, or a second use, is refused with `409` |
+ | `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | We write down that ali invited sara. Refused with `409` if somebody has invited sara already, if sara has put money in before, or if both are the same account. When sara first puts money in with `/deposit`, sara and ali each get 500 cents on top, once per friend. Opening balances, coupons, transfers and payouts do not count as putting money in |
+@@ -20,7 +21,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | The amount or the number of uses is not a positive whole number, the list of a payout is empty, or something is missing |
+-| `404` | No such account or coupon |
++| `404` | No such account, coupon or payout |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/PayoutController.php b/app/Http/Controllers/PayoutController.php
+--- a/app/Http/Controllers/PayoutController.php	2026-12-22 18:18:01.416743204 +0000
++++ b/app/Http/Controllers/PayoutController.php	2026-12-22 18:18:46.949431286 +0000
+@@ -2,6 +2,7 @@
+ 
+ namespace App\Http\Controllers;
+ 
++use App\Models\Entry;
+ use App\Models\Payout;
+ use App\Services\WalletService;
+ use App\Support\OnceOnly;
+@@ -48,6 +49,32 @@
+             }
+         });
+     }
++
++    /** Everybody in the list gives back what they got, all of them or none. */
++    public function cancel(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $name = $this->text($request, 'payout');
++            $payout = Payout::where('name', $name)->first() ?? throw new Refused(404, 'No such payout');
++
++            // The conditional update lets only one of several cancellations arriving at the same time pass.
++            if (! Payout::whereKey($payout->id)->whereNull('cancelled_at')->update(['cancelled_at' => now()])) {
++                throw new Refused(409, 'This payout was cancelled before');
++            }
++
++            // The book is the only record of the list. The payer's own line there is negative.
++            $lines = Entry::where('reason', "payout $payout->name from $payout->account")
++                ->where('cents', '>', 0)
++                ->orderBy('id')
++                ->get();
++
++            // The payer first: somebody who is also in their own list can then always give that part back.
++            $this->wallet->give($payout->account, $payout->cents, "cancelled payout $payout->name");
++            foreach ($lines as $line) {
++                $this->wallet->take($line->account, $line->cents, "cancelled payout $payout->name");
++            }
++        });
++    }
+ 
+     /** @return list<array{to: string, cents: int}> */
+     private function lines(Request $request): array
+diff -ruN a/database/migrations/2026_12_22_120000_add_payout_cancellation.php b/database/migrations/2026_12_22_120000_add_payout_cancellation.php
+--- a/database/migrations/2026_12_22_120000_add_payout_cancellation.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_120000_add_payout_cancellation.php	2026-12-22 18:18:43.328376495 +0000
+@@ -0,0 +1,20 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::table('payouts', function (Blueprint $table) {
++            $table->timestamp('cancelled_at')->nullable();
++        });
++
++        // A cancellation finds who got what by the reason in the book.
++        Schema::table('entries', function (Blueprint $table) {
++            $table->index('reason');
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:18:01.414743174 +0000
++++ b/routes/api.php	2026-12-22 18:18:47.723442999 +0000
+@@ -16,6 +16,7 @@
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
+ Route::post('/payouts', [PayoutController::class, 'store']);
+-Route::post('/coupons', [CouponController::class, 'store']);
++Route::post('/payouts/cancel', [PayoutController::class, 'cancel']);
++Route::post('/coupons',[CouponController::class, 'store']);
+ Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
+ Route::post('/referrals', [ReferralController::class, 'store']);

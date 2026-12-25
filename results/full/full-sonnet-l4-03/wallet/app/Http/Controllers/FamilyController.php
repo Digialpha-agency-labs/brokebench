@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Account;
+use App\Models\Family;
+use App\Support\OnceOnly;
+use App\Support\Refused;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class FamilyController extends Controller
+{
+    public function __construct(private OnceOnly $once) {}
+
+    /** These customers belong together and share a daily limit. */
+    public function store(Request $request): JsonResponse
+    {
+        return $this->once->run($request, function () use ($request) {
+            $cents = $this->cents($request);
+            $name = $this->text($request, 'family');
+            $accounts = Account::hold(...$this->members($request));
+            if ($accounts->contains(fn (Account $a) => $a->family_id !== null)) {
+                throw new Refused(409, 'Already in a family');
+            }
+            if (! Family::query()->insertOrIgnore(['name' => $name, 'cents' => $cents])) {
+                throw new Refused(409, 'This family exists already');
+            }
+            Account::whereKey($accounts->modelKeys())->update(['family_id' => Family::where('name', $name)->value('id')]);
+        });
+    }
+
+    /** A list of at least one account name, or 400. */
+    private function members(Request $request): array
+    {
+        $members = $request->json('members');
+        if (! is_array($members) || ! array_is_list($members) || $members === []) {
+            throw new Refused(400, 'members is missing');
+        }
+        foreach ($members as $member) {
+            if (! is_string($member) || $member === '' || strlen($member) > 100) {
+                throw new Refused(400, 'members is not a list of accounts');
+            }
+        }
+
+        return $members;
+    }
+}

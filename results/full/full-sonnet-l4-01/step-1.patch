@@ -1,0 +1,233 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 17:59:44.319924490 +0000
++++ b/API.md	2026-12-22 18:00:45.950915554 +0000
+@@ -9,6 +9,7 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /families` | `{"family":"F-12","members":["ali","sara","omid"],"cents":10000}` | These customers are a family and together can spend at most this much per day, see below |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -22,3 +23,20 @@
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+ 
+ The same key with the same request always gets the same answer. No account goes below zero.
++
++## Family daily limit
++
++- `/withdraw` and `/purchase` answer `409` when the amount is more than what the family has left for today. Deposits and transfers do not count and are not limited.
++- A day is a calendar day in UTC. Everything the members spent on that day counts, also before the family was made.
++- Customers without a family have no limit.
++
++`POST /families` answers:
++
++| Answer | Meaning |
++|---|---|
++| `200` | The family is made |
++| `400` | The list of members is empty, the amount is not a positive whole number, or something is missing |
++| `404` | One of the accounts does not exist |
++| `409` | The family name exists already, or a member is in a family already. Nothing changed |
++
++`422`, `5xx` and `429` mean the same as above.
+diff -ruN a/app/Http/Controllers/FamilyController.php b/app/Http/Controllers/FamilyController.php
+--- a/app/Http/Controllers/FamilyController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/FamilyController.php	2026-12-22 18:00:41.408842515 +0000
+@@ -0,0 +1,50 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Account;
++use App\Models\Family;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class FamilyController extends Controller
++{
++    public function __construct(private OnceOnly $once) {}
++
++    /** These accounts share a daily spending limit from now on. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $cents = $this->cents($request);
++            $name = $this->text($request, 'family');
++            $members = $this->members($request);
++            $accounts = Account::hold(...$members);
++            if ($accounts->contains(fn ($account) => $account->family_id !== null)) {
++                throw new Refused(409, 'Already in a family');
++            }
++            if (! Family::query()->insertOrIgnore(['name' => $name, 'cents' => $cents])) {
++                throw new Refused(409, 'This family exists already');
++            }
++            $id = Family::where('name', $name)->value('id');
++            Account::whereKey($accounts->pluck('id'))->update(['family_id' => $id]);
++        });
++    }
++
++    /** @return list<string> */
++    private function members(Request $request): array
++    {
++        $members = $request->json('members');
++        if (! is_array($members) || $members === [] || ! array_is_list($members)) {
++            throw new Refused(400, 'members is missing');
++        }
++        foreach ($members as $member) {
++            if (! is_string($member) || $member === '' || strlen($member) > 100) {
++                throw new Refused(400, 'members is not a list of accounts');
++            }
++        }
++
++        return $members;
++    }
++}
+diff -ruN a/app/Http/Controllers/PurchaseController.php b/app/Http/Controllers/PurchaseController.php
+--- a/app/Http/Controllers/PurchaseController.php	2026-12-22 17:59:44.316924441 +0000
++++ b/app/Http/Controllers/PurchaseController.php	2026-12-22 18:00:36.819768720 +0000
+@@ -24,10 +24,7 @@
+             if (! Purchase::query()->insertOrIgnore(['order' => $order, 'account_id' => $account->id, 'cents' => $cents, 'created_at' => now()])) {
+                 throw new Refused(409, 'This order is already paid');
+             }
+-            if ($account->balance() < $cents) {
+-                throw new Refused(409, 'Not enough money');
+-            }
+-            $account->entries()->create(['kind' => 'purchase', 'cents' => -$cents]);
++            $account->spend('purchase', $cents);
+         });
+     }
+ }
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 17:59:44.316924441 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:00:38.193790815 +0000
+@@ -4,6 +4,7 @@
+ 
+ use App\Models\Account;
+ use App\Models\Entry;
++use App\Models\Family;
+ use App\Models\Purchase;
+ use App\Support\OnceOnly;
+ use App\Support\Refused;
+@@ -23,6 +24,7 @@
+             Purchase::query()->delete();
+             Entry::query()->delete();
+             Account::query()->delete();
++            Family::query()->delete();
+             foreach ($request->json('accounts') as $name => $cents) {
+                 Account::create(['name' => $name])->entries()->create(['kind' => 'opening', 'cents' => $cents]);
+             }
+@@ -64,11 +66,7 @@
+         return $this->once->run($request, function () use ($request) {
+             $cents = $this->cents($request);
+             $name = $this->text($request, 'account');
+-            $account = Account::hold($name)[$name];
+-            if ($account->balance() < $cents) {
+-                throw new Refused(409, 'Not enough money');
+-            }
+-            $account->entries()->create(['kind' => 'withdrawal', 'cents' => -$cents]);
++            Account::hold($name)[$name]->spend('withdrawal', $cents);
+         });
+     }
+ 
+diff -ruN a/app/Models/Account.php b/app/Models/Account.php
+--- a/app/Models/Account.php	2026-12-22 17:59:44.316924441 +0000
++++ b/app/Models/Account.php	2026-12-22 18:00:34.795736172 +0000
+@@ -24,6 +24,23 @@
+         return (int) $this->entries()->sum('cents');
+     }
+ 
++    /** Takes money out for a withdrawal or purchase. The account must be held. */
++    public function spend(string $kind, int $cents): void
++    {
++        // Lock the family before the first plain read: that read fixes what this transaction sees.
++        $family = $this->family_id ? Family::lockForUpdate()->find($this->family_id) : null;
++        // One moment for both the check and the entry, so they cannot fall on different days.
++        $now = now();
++
++        if ($this->balance() < $cents) {
++            throw new Refused(409, 'Not enough money');
++        }
++        if ($family && $cents > $family->cents - $family->spentOn($now)) {
++            throw new Refused(409, 'Over the daily limit of the family');
++        }
++        $this->entries()->create(['kind' => $kind, 'cents' => -$cents, 'created_at' => $now]);
++    }
++
+     /** The accounts with these names, held for the rest of the transaction. 404 if one is missing. */
+     public static function hold(string ...$names): Collection
+     {
+diff -ruN a/app/Models/Family.php b/app/Models/Family.php
+--- a/app/Models/Family.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/Family.php	2026-12-22 18:00:32.616701132 +0000
+@@ -0,0 +1,29 @@
++<?php
++
++namespace App\Models;
++
++use Carbon\CarbonInterface;
++use Illuminate\Database\Eloquent\Model;
++
++/** Accounts that share a daily spending limit. */
++class Family extends Model
++{
++    public $timestamps = false;
++
++    protected $guarded = [];
++
++    protected $casts = ['cents' => 'integer'];
++
++    /** What the members withdrew and paid on the UTC day of this moment. */
++    public function spentOn(CarbonInterface $moment): int
++    {
++        $start = $moment->avoidMutation()->utc()->startOfDay();
++
++        return -(int) Entry::query()
++            ->whereIn('account_id', Account::where('family_id', $this->id)->select('id'))
++            ->whereIn('kind', ['withdrawal', 'purchase'])
++            ->where('created_at', '>=', $start)
++            ->where('created_at', '<', $start->avoidMutation()->addDay())
++            ->sum('cents');
++    }
++}
+diff -ruN a/database/migrations/2026_12_22_000000_create_families_table.php b/database/migrations/2026_12_22_000000_create_families_table.php
+--- a/database/migrations/2026_12_22_000000_create_families_table.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_000000_create_families_table.php	2026-12-22 18:00:30.557668022 +0000
+@@ -0,0 +1,21 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('families', function (Blueprint $table) {
++            $table->id();
++            $table->string('name', 100)->unique();
++            $table->bigInteger('cents');
++        });
++
++        Schema::table('accounts', function (Blueprint $table) {
++            $table->foreignId('family_id')->nullable()->index();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 17:59:44.314924409 +0000
++++ b/routes/api.php	2026-12-22 18:00:43.010868276 +0000
+@@ -1,5 +1,6 @@
+ <?php
+ 
++use App\Http\Controllers\FamilyController;
+ use App\Http\Controllers\PurchaseController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+@@ -12,3 +13,4 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/families', [FamilyController::class, 'store']);

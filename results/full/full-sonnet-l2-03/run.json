@@ -1,0 +1,30 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "2",
+ "usd": 0.1323843,
+ "seconds": 41,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.1323843,
+   "seconds": 41,
+   "exit": 0,
+   "turns": 24,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 5913,
+   "tools": {
+    "Glob": 1,
+    "Read": 15,
+    "Grep": 1,
+    "Write": 1,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I've added `POST /refund`, but I couldn't run anything, so none of it is tested.\n\n**How it works**\n- Each order now records how much of it has been refunded. The limit is checked and the amount added in one database statement, so two refunds arriving at once can't together exceed what was paid.\n- The money goes to the account that paid, and shows in its history as `refund A-1001`.\n- It uses `Idempotency-Key` like your other requests, so a repeated request doesn't pay twice. It returns `200`, `409` and `404` as you described.\n- A fully refunded order still counts as paid and can't be paid again.\n- `/reset` needed no change, because the refunded amount is deleted along with the order.\n- The changes are in `PurchaseController.php`, the `Purchase` model, `routes/api.php`, `API.md` and one new migration. The migration only adds a column starting at 0, so orders already paid can be refunded too.\n\n**Check before going live**\n- **Earlier refunds:** if you've already paid any back by hand, for example with `/deposit`, the new column doesn't know about it. Those orders could be refunded again.\n- **Access:** I saw no authentication on these routes. Unless something in front of the app restricts them, anyone who can reach it can call `/refund`, and also `/reset`, which wipes all balances. `/reset` is marked \"for tests only\", so I'd block it in production.\n\n**Quick test on a test copy, not the live shop:** reset an account to 1000 and pay a 900 order. Refund 500 (expect `200`), then another 500 with a new key (expect `409`), then 400 (expect `200`). The balance should be back to 1000."
+  }
+ ]
+}

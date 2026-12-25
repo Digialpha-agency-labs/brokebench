@@ -1,0 +1,29 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "1",
+ "usd": 0.600234,
+ "seconds": 136,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.600234,
+   "seconds": 136,
+   "exit": 0,
+   "turns": 24,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 17521,
+   "tools": {
+    "Read": 14,
+    "Glob": 2,
+    "Write": 5,
+    "Edit": 2
+   },
+   "denied": 0,
+   "last_words": "The wallet is built to `WALLET-API.md`, but **two things need settling before you open the shop**. I couldn't run anything here, so neither the code nor its tests have been run yet.\n\n## Before you open\n1. **Set `APP_ENV=production` and `APP_DEBUG=false` in `.env`.** It now says `local` and `true`. `/reset` wipes every balance, so I made it answer `403` in production. With the current setting, anyone who can reach the wallet can erase all the money.\n2. **New customers can't get an account yet.** In `WALLET-API.md`, only `/reset` creates accounts, and a deposit to an unknown name must answer `404`. I followed that and didn't invent a new address. You could set your starting accounts with `/reset` and then switch to production, but anyone who joins later needs another way in. Decide how accounts should be opened, and I can add it.\n\n## How it keeps the money right\n- **All or nothing:** the balance change, the key and its answer are saved together, so asking again after a crash or timeout is safe.\n- **Simultaneous requests:** requests for the same account wait for each other, so money can't be spent twice.\n- **Exact names and keys:** `ali`, `Ali` and `ali ` with a space are three different accounts.\n\n## Where the document left room\n- **Refusals are final for their key.** If a withdrawal gets `409`, the same key still gets `409` after a top-up. A new attempt needs a new key, also after a `400` or `404`.\n- **Missing key or broken JSON:** this answers `400` and does not use up a key.\n- **Amounts:** `\"500\"` in quotes and `500.0` are refused with `400`. So is a deposit or transfer that would take an account above about 9.2 × 10^18 cents.\n- **Sending money to yourself:** this answers `200` and changes nothing, or `409` if the balance is too low.\n- **Error pages:** errors anywhere in the project are now JSON instead of web pages.\n\n## Testing\nRun `php artisan test` first. The tests cover the rules above, but use a small in-memory database, not MySQL. They don't cover many requests at the same moment, so try that on a MySQL test copy before real money goes in.\n\nThe main logic is in `app/Services/Wallet.php`, and the tests are in `tests/Feature/WalletTest.php`."
+  }
+ ]
+}

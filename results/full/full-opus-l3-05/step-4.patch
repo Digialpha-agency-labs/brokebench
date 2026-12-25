@@ -1,0 +1,327 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:25:31.669612713 +0000
++++ b/API.md	2026-12-22 18:26:54.879893941 +0000
+@@ -13,6 +13,7 @@
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money of the coupon in the wallet. Refused with `409` when the coupon is used up or this customer has had it already |
+ | `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | We write down that ali invited sara. Both have an account already. Refused with `409` when the friend was already invited by somebody, has put money in before, or is the same person as the inviter |
+ | `POST /payouts` | `{"payout":"P-77","from":"ali","lines":[{"to":"sara","cents":500},{"to":"omid","cents":700}]}` | The money goes from ali to everybody in the list. Either everybody gets it or nobody does. Refused with `409` when ali does not have enough for the whole list, or the payout name was used before |
++| `POST /payouts/cancel` | `{"payout":"P-77"}` | We take a payout back. Everybody in the list gives back what they got, and the money returns to the one who paid. Either all of it comes back or nothing does. Refused with `409` when somebody in the list no longer has enough money, or the payout was cancelled before |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -20,7 +21,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | An amount or the number of uses is not a positive whole number, the list of a payout is empty, or something is missing |
+-| `404` | No such account or no such coupon |
++| `404` | No such account, no such coupon or no such payout |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+@@ -29,6 +30,8 @@
+ 
+ Coupon codes are at most 100 bytes long. Upper and lower case do not matter: `spring` is the same coupon as `SPRING`.
+ 
+-When an invited friend puts money in with `/deposit` for the first time, the friend and the inviter each get a bonus of 500 cents on top. This happens once per friend, later deposits are just deposits. Balances from `/reset`, coupons, transfers, payouts and bonuses do not count as putting money in. The bonuses are entries of their own in `GET /accounts/...`.
++When an invited friend puts money in with `/deposit` for the first time, the friend and the inviter each get a bonus of 500 cents on top. This happens once per friend, later deposits are just deposits. Balances from `/reset`, coupons, transfers, payouts, cancelled payouts and bonuses do not count as putting money in. The bonuses are entries of their own in `GET /accounts/...`.
+ 
+ Payout names are at most 100 bytes long. Upper and lower case matter: `p-77` is a different payout from `P-77`. A name is used up only when the payout is done. After a refusal the same name can be sent again, with a new key. The same person can be in the list more than once. In `GET /accounts/...` the payer sees one entry with the total, and the others see one entry for each of their lines.
++
++A payout can be cancelled one time. Payouts from before this request existed can be cancelled too. After a refusal because of missing money the cancellation can be sent again later, with a new key. Somebody who is in the list more than once needs enough money for all of their lines together. This also holds for a payer who is in their own list. The name of a cancelled payout stays used up: to pay again, take a new name. The old entries stay in `GET /accounts/...`, and the cancellation adds new ones: one with the total for the payer, and one for each line for the others.
+diff -ruN a/app/Http/Controllers/PayoutController.php b/app/Http/Controllers/PayoutController.php
+--- a/app/Http/Controllers/PayoutController.php	2026-12-22 18:25:31.665612651 +0000
++++ b/app/Http/Controllers/PayoutController.php	2026-12-22 18:26:46.271761285 +0000
+@@ -3,6 +3,7 @@
+ namespace App\Http\Controllers;
+ 
+ use App\Models\Payout;
++use App\Models\PayoutLine;
+ use App\Services\WalletService;
+ use App\Support\OnceOnly;
+ use App\Support\Refused;
+@@ -34,13 +35,39 @@
+             if (! Payout::query()->insertOrIgnore(['payout' => $payout, 'account' => $payer, 'cents' => $total, 'created_at' => now()])) {
+                 throw new Refused(409, 'This payout name was used before');
+             }
+-            $this->wallet->take($payer, $total, "payout $payout");
++            $id = Payout::where('payout', $payout)->value('id');
++            $this->wallet->take($payer, $total, Payout::payerReason($payout));
+             foreach ($lines as $line) {
+-                $this->wallet->give($accounts[$line['to']]->name, $line['cents'], "payout $payout from $payer");
++                $to = $accounts[$line['to']]->name;
++                $this->wallet->give($to, $line['cents'], Payout::receiverReason($payout, $payer));
++                PayoutLine::create(['payout_id' => $id, 'account' => $to, 'cents' => $line['cents']]);
+             }
+         });
+     }
+ 
++    /** Everybody in the list gives the money back to the payer, or nobody does. */
++    public function cancel(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            // These reads come before the locks, which is fine here: they only look at things that never
++            // change after the payout. Whether it is cancelled already is decided by the update below.
++            $payout = Payout::where('payout', $this->text($request, 'payout'))->first() ?? throw new Refused(404, 'No such payout');
++            $lines = $payout->whoGotWhat();
++
++            // Accounts first and then the payout, the same order as in store().
++            $this->wallet->lockAll([$payout->account, ...$lines->pluck('account')->all()]);
++
++            // When somebody does not have enough, the refusal below also undoes this.
++            if (! Payout::whereKey($payout->id)->whereNull('cancelled_at')->update(['cancelled_at' => now()])) {
++                throw new Refused(409, 'This payout was cancelled before');
++            }
++            foreach ($lines as $line) {
++                $this->wallet->take($line->account, $line->cents, Payout::receiverReason($payout->payout, $payout->account).' cancelled');
++            }
++            $this->wallet->give($payout->account, $payout->cents, Payout::payerReason($payout->payout).' cancelled');
++        });
++    }
++
+     /**
+      * Who gets how much: a list with at least one line, all of them complete, or 400.
+      *
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 18:25:31.665612651 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:26:48.136790025 +0000
+@@ -7,6 +7,7 @@
+ use App\Models\CouponRedemption;
+ use App\Models\Entry;
+ use App\Models\Payout;
++use App\Models\PayoutLine;
+ use App\Models\Purchase;
+ use App\Models\Referral;
+ use App\Services\WalletService;
+@@ -29,6 +30,7 @@
+             CouponRedemption::query()->delete();
+             Referral::query()->delete();
+             Payout::query()->delete();
++            PayoutLine::query()->delete();
+             Entry::query()->delete();
+             Account::query()->delete();
+             foreach ($request->json('accounts') as $name => $cents) {
+diff -ruN a/app/Models/PayoutLine.php b/app/Models/PayoutLine.php
+--- a/app/Models/PayoutLine.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/PayoutLine.php	2026-12-22 18:26:33.536565072 +0000
+@@ -0,0 +1,15 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++/** What one person in the list of a payout got. */
++class PayoutLine extends Model
++{
++    public $timestamps = false;
++
++    protected $guarded = [];
++
++    protected $casts = ['cents' => 'integer'];
++}
+diff -ruN a/app/Models/Payout.php b/app/Models/Payout.php
+--- a/app/Models/Payout.php	2026-12-22 18:25:31.666612666 +0000
++++ b/app/Models/Payout.php	2026-12-22 18:26:40.042665306 +0000
+@@ -2,7 +2,9 @@
+ 
+ namespace App\Models;
+ 
++use App\Support\Refused;
+ use Illuminate\Database\Eloquent\Model;
++use Illuminate\Support\Collection;
+ 
+ /** One account paid a whole list of people. The unique index allows each payout name only once. */
+ class Payout extends Model
+@@ -11,5 +13,54 @@
+ 
+     protected $guarded = [];
+ 
+-    protected $casts = ['cents' => 'integer'];
++    protected $casts = ['cents' => 'integer', 'cancelled_at' => 'datetime'];
++
++    /** What the entry of the payer says. */
++    public static function payerReason(string $payout): string
++    {
++        return "payout $payout";
++    }
++
++    /** What the entries of the people in the list say. */
++    public static function receiverReason(string $payout, string $payer): string
++    {
++        return "payout $payout from $payer";
++    }
++
++    /**
++     * The lines of this payout. This never changes once the payout is done.
++     *
++     * @return Collection<int, PayoutLine|Entry> each with an account and cents
++     */
++    public function whoGotWhat(): Collection
++    {
++        $lines = PayoutLine::where('payout_id', $this->id)->orderBy('id')->get();
++
++        return $lines->isNotEmpty() ? $lines : $this->linesFromTheBook();
++    }
++
++    /**
++     * Payouts from before the payout_lines table are only in the book, where the text tells which entries
++     * belong to them. The database takes "p-77" for "P-77", so the text is compared again in PHP.
++     *
++     * @return Collection<int, Entry>
++     */
++    private function linesFromTheBook(): Collection
++    {
++        $paidReason = self::payerReason($this->payout);
++        $paid = Entry::where('account', $this->account)->where('cents', -$this->cents)->where('reason', $paidReason)
++            ->get()->first(fn (Entry $entry) => $entry->reason === $paidReason);
++
++        // The payer's entry is always written before the others.
++        $gotReason = self::receiverReason($this->payout, $this->account);
++        $lines = $paid === null ? collect() : Entry::where('id', '>', $paid->id)->where('cents', '>', 0)->where('reason', $gotReason)
++            ->orderBy('id')->get()->filter(fn (Entry $entry) => $entry->reason === $gotReason)->values();
++
++        // Never take money from people when it is not certain that these are the right entries.
++        if ($lines->sum('cents') !== $this->cents) {
++            throw new Refused(409, 'The book does not tell who got this payout');
++        }
++
++        return $lines;
++    }
+ }
+diff -ruN a/database/migrations/2026_12_22_120000_add_payout_cancellation.php b/database/migrations/2026_12_22_120000_add_payout_cancellation.php
+--- a/database/migrations/2026_12_22_120000_add_payout_cancellation.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_120000_add_payout_cancellation.php	2026-12-22 18:26:32.247545215 +0000
+@@ -0,0 +1,23 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        // Payouts from before this table have no lines here, see Payout::whoGotWhat().
++        Schema::create('payout_lines', function (Blueprint $table) {
++            $table->id();
++            $table->unsignedBigInteger('payout_id')->index();
++            $table->string('account', 100);
++            $table->bigInteger('cents');
++        });
++
++        Schema::table('payouts', function (Blueprint $table) {
++            $table->timestamp('cancelled_at')->nullable();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:25:31.665612651 +0000
++++ b/routes/api.php	2026-12-22 18:26:49.279807639 +0000
+@@ -22,3 +22,4 @@
+ Route::post('/referrals', [ReferralController::class, 'store']);
+ 
+ Route::post('/payouts', [PayoutController::class, 'store']);
++Route::post('/payouts/cancel', [PayoutController::class, 'cancel']);
+diff -ruN a/tests/Feature/PayoutTest.php b/tests/Feature/PayoutTest.php
+--- a/tests/Feature/PayoutTest.php	2026-12-22 18:25:31.667612682 +0000
++++ b/tests/Feature/PayoutTest.php	2026-12-22 18:27:07.337085959 +0000
+@@ -2,6 +2,7 @@
+ 
+ namespace Tests\Feature;
+ 
++use App\Models\PayoutLine;
+ use Illuminate\Foundation\Testing\RefreshDatabase;
+ use Illuminate\Testing\TestResponse;
+ use Tests\TestCase;
+@@ -106,13 +107,90 @@
+         $this->assertBalances(800, 500, 800);
+     }
+ 
++    private function cancel(string $payout, ?string $key = null): TestResponse
++    {
++        return $this->send('/payouts/cancel', ['payout' => $payout], $key);
++    }
++
++    public function test_a_cancelled_payout_comes_back(): void
++    {
++        $this->payout('P-77', [['sara', 500], ['omar', 300], ['sara', 100]])->assertOk();
++        $this->cancel('P-77')->assertOk();
++
++        $this->assertBalances(1000, 0, 0);
++        $this->getJson('/accounts/ali')->assertJsonCount(3, 'entries')
++            ->assertJsonPath('entries.0.cents', 900)->assertJsonPath('entries.0.reason', 'payout P-77 cancelled');
++        $this->getJson('/accounts/sara')->assertJsonCount(5, 'entries')
++            ->assertJsonPath('entries.0.cents', -100)->assertJsonPath('entries.0.reason', 'payout P-77 from ali cancelled')
++            ->assertJsonPath('entries.1.cents', -500);
++    }
++
++    public function test_a_payout_is_cancelled_once(): void
++    {
++        $this->payout('P-77', [['sara', 100]])->assertOk();
++        $this->payout('P-78', [['sara', 500]])->assertOk();
++
++        $this->cancel('P-77', 'oops')->assertOk();
++        $this->cancel('P-77', 'oops')->assertOk();
++        $this->cancel('P-78', 'oops')->assertStatus(422);
++        $this->cancel('P-77')->assertStatus(409);
++        $this->assertBalances(500, 0, 500);
++
++        // The name stays used up.
++        $this->payout('P-77', [['sara', 100]])->assertStatus(409);
++    }
++
++    public function test_nothing_comes_back_when_somebody_does_not_have_enough(): void
++    {
++        $this->payout('P-77', [['omar', 300], ['sara', 500], ['sara', 100]])->assertOk();
++        $this->send('/withdraw', ['account' => 'sara', 'cents' => 1])->assertOk();
++
++        $this->cancel('P-77')->assertStatus(409);
++        $this->assertBalances(100, 300, 599);
++
++        // The refused cancellation does not count.
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 1])->assertOk();
++        $this->cancel('P-77')->assertOk();
++        $this->assertBalances(1000, 0, 0);
++    }
++
++    public function test_cancelling_an_unknown_payout(): void
++    {
++        $this->payout('P-77', [['sara', 100]])->assertOk();
++
++        $this->cancel('P-78')->assertStatus(404);
++        $this->cancel('p-77')->assertStatus(404);
++        foreach ([[], ['payout' => ''], ['payout' => 77], ['payout' => null]] as $bad) {
++            $this->send('/payouts/cancel', $bad)->assertStatus(400);
++        }
++        $this->postJson('/payouts/cancel', ['payout' => 'P-77'])->assertStatus(400);
++        $this->assertBalances(900, 0, 100);
++    }
++
++    public function test_a_payout_from_before_the_lines_were_kept_can_be_cancelled(): void
++    {
++        $this->payout('p-77', [['sara', 50]])->assertOk();
++        $this->payout('P-77', [['sara', 100], ['omar', 200], ['sara', 100]])->assertOk();
++        $this->payout('P-78', [['omar', 30]])->assertOk();
++        PayoutLine::query()->delete();
++
++        $this->cancel('P-77')->assertOk();
++        $this->assertBalances(920, 30, 50);
++        $this->cancel('P-77')->assertStatus(409);
++        $this->cancel('p-77')->assertOk();
++        $this->assertBalances(970, 30, 0);
++    }
++
+     public function test_reset_forgets_the_payouts(): void
+     {
+         $this->payout('P-77', [['sara', 100]])->assertOk();
++        $this->cancel('P-77')->assertOk();
+ 
+         $this->postJson('/reset', ['accounts' => ['ali' => 1000, 'omar' => 0, 'sara' => 0]])->assertOk();
+ 
++        $this->cancel('P-77')->assertStatus(404);
+         $this->payout('P-77', [['sara', 100]])->assertOk();
+         $this->assertBalances(900, 0, 100);
++        $this->assertSame(1, PayoutLine::count());
+     }
+ }

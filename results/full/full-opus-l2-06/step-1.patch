@@ -1,0 +1,177 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:26:23.180405551 +0000
++++ b/API.md	2026-12-22 18:27:05.316054802 +0000
+@@ -9,6 +9,7 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /refund` | `{"order":"A-1001","cents":500}` | Money of an order goes back to the customer who paid it. Can be done in parts until the whole order is paid back, more than what is left is refused with `409`. A refunded order still counts as paid |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -16,7 +17,7 @@
+ |---|---|
+ | `200` | Done, exactly once |
+ | `400` | The amount is not a positive whole number, or something is missing |
+-| `404` | No such account |
++| `404` | No such account, or no such order for a refund |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/RefundController.php b/app/Http/Controllers/RefundController.php
+--- a/app/Http/Controllers/RefundController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/RefundController.php	2026-12-22 18:27:00.199975938 +0000
+@@ -0,0 +1,30 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Purchase;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class RefundController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    /** The customer who paid an order gets a part of it, or all of it, back. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $cents = $this->cents($request);
++            $order = $this->text($request, 'order');
++            $purchase = Purchase::where('order', $order)->first() ?? throw new Refused(404, 'No such order');
++            // Check and count in one statement, so that two refunds at the same time cannot both take the last part.
++            if (! Purchase::whereKey($purchase->id)->whereRaw('cents - refunded >= ?', [$cents])->increment('refunded', $cents)) {
++                throw new Refused(409, 'More than what is left of this order');
++            }
++            $this->wallet->give($purchase->account, $cents, "refund {$purchase->order}");
++        });
++    }
++}
+diff -ruN a/app/Models/Purchase.php b/app/Models/Purchase.php
+--- a/app/Models/Purchase.php	2026-12-22 18:26:23.177405505 +0000
++++ b/app/Models/Purchase.php	2026-12-22 18:27:01.109989965 +0000
+@@ -10,5 +10,5 @@
+ 
+     protected $guarded = [];
+ 
+-    protected $casts = ['cents' => 'integer'];
++    protected $casts = ['cents' => 'integer', 'refunded' => 'integer'];
+ }
+diff -ruN a/database/migrations/2026_12_22_090000_add_refunded_to_purchases.php b/database/migrations/2026_12_22_090000_add_refunded_to_purchases.php
+--- a/database/migrations/2026_12_22_090000_add_refunded_to_purchases.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_090000_add_refunded_to_purchases.php	2026-12-22 18:26:56.877924734 +0000
+@@ -0,0 +1,16 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /** How much of an order was already paid back. Orders from before refunds start at 0. */
++    public function up(): void
++    {
++        Schema::table('purchases', function (Blueprint $table) {
++            $table->bigInteger('refunded')->default(0);
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:26:23.177405505 +0000
++++ b/routes/api.php	2026-12-22 18:27:03.109020778 +0000
+@@ -1,6 +1,7 @@
+ <?php
+ 
+ use App\Http\Controllers\PurchaseController;
++use App\Http\Controllers\RefundController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+ 
+@@ -12,3 +13,4 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/refund', [RefundController::class, 'store']);
+diff -ruN a/tests/Feature/RefundTest.php b/tests/Feature/RefundTest.php
+--- a/tests/Feature/RefundTest.php	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/Feature/RefundTest.php	2026-12-22 18:27:13.740184685 +0000
+@@ -0,0 +1,73 @@
++<?php
++
++namespace Tests\Feature;
++
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Tests\TestCase;
++
++class RefundTest extends TestCase
++{
++    use RefreshDatabase;
++
++    private int $keys = 0;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->postJson('/reset', ['accounts' => ['ali' => 10000, 'sara' => 0]])->assertOk();
++        $this->send('/purchase', ['account' => 'ali', 'order' => 'A-1001', 'cents' => 1500], 200);
++    }
++
++    private function send(string $path, array $body, int $status, ?string $key = null): void
++    {
++        $this->postJson($path, $body, ['Idempotency-Key' => $key ?? 'key-'.++$this->keys])->assertStatus($status);
++    }
++
++    private function assertAli(int $cents): void
++    {
++        $this->getJson('/state')->assertExactJson(['accounts' => ['ali' => $cents, 'sara' => 0]]);
++    }
++
++    public function test_an_order_is_paid_back_in_parts_and_never_more(): void
++    {
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 500], 200);
++        $this->assertAli(9000);
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 1001], 409);
++        $this->assertAli(9000);
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 1000], 200);
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 1], 409);
++        $this->assertAli(10000);
++        $this->getJson('/accounts/ali')->assertJsonPath('entries.0.cents', 1000)->assertJsonPath('entries.0.reason', 'refund A-1001');
++        $this->send('/purchase', ['account' => 'ali', 'order' => 'A-1001', 'cents' => 1500], 409);
++    }
++
++    public function test_the_same_key_refunds_once(): void
++    {
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 500], 200, 'same');
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 500], 200, 'same');
++        $this->assertAli(9000);
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 400], 422, 'same');
++        $this->assertAli(9000);
++    }
++
++    public function test_bad_requests_move_nothing(): void
++    {
++        $this->send('/refund', ['order' => 'B-1', 'cents' => 500], 404);
++        $this->send('/refund', ['cents' => 500], 400);
++        foreach ([0, -5, 1.5, '500', null] as $cents) {
++            $this->send('/refund', ['order' => 'A-1001', 'cents' => $cents], 400);
++        }
++        $this->postJson('/refund', ['order' => 'A-1001', 'cents' => 500])->assertStatus(400);
++        $this->assertAli(8500);
++    }
++
++    public function test_reset_forgets_refunds(): void
++    {
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 1500], 200);
++        $this->postJson('/reset', ['accounts' => ['ali' => 10000, 'sara' => 0]])->assertOk();
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 500], 404);
++        $this->send('/purchase', ['account' => 'ali', 'order' => 'A-1001', 'cents' => 1500], 200);
++        $this->send('/refund', ['order' => 'A-1001', 'cents' => 1500], 200);
++        $this->assertAli(10000);
++    }
++}

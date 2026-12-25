@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{address}}">
+<link rel="alternate" hreflang="en" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="alternate" hreflang="fa" href="https://digialpha-agency-labs.github.io/brokebench/fa/">
+<link rel="alternate" hreflang="x-default" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="icon" href="data:,">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"{{question}}","url":"{{address}}","inLanguage":"{{lang}}","author":{"@type":"Person","name":"{{maker}}","worksFor":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}},"publisher":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}}</script>
+<style>{{style}}</style>
+<div class="page plain">
+<nav><span>BrokeBench</span><a href="{{otherPage}}" lang="{{otherLang}}">{{otherName}}</a></nav>
+<main>
+<h1>{{question}}</h1>
+<p class="answer">{{answer}}</p>
+{{results}}
+<p>{{notSafe}}</p>
+<p>{{intro}}</p>
+
+<section class="stage" id="stage" aria-label="{{stageLabel}}">
+  <div>
+    <div class="paper" id="code"><p class="file">{{file}}</p>{{code}}</div>
+    <button id="move">{{move}}</button>
+  </div>
+  <div>
+    <div class="book" id="book">
+      <p><span>{{spentToday}}</span><b id="spent"></b></p>
+      <div class="scale"><i id="bar"></i><i id="over"></i><span></span><small dir="auto">{{limit}}</small></div>
+    </div>
+    <div class="requests">
+      <div class="request" id="ali"><h3>{{ali}} <bdi>{{eighty}}</bdi></h3><p class="status"></p>
+        <div class="photo"><div><b></b></div><small>{{photo}}</small></div></div>
+      <div class="request" id="sara"><h3>{{sara}} <bdi>{{eighty}}</bdi></h3><p class="status"></p>
+        <div class="photo"><div><b></b></div><small>{{photo}}</small></div></div>
+    </div>
+    <p id="say" aria-live="polite"></p>
+    <div class="controls"><button id="play">{{play}}</button><button id="back">{{back}}</button>
+      <button id="next">{{next}}</button><span id="count"></span></div>
+  </div>
+</section>
+
+<h2>{{recordedTitle}}</h2>
+<p>{{recorded}}</p>
+<div class="recorded">{{receipts}}</div>
+
+<h2>{{tableTitle}}</h2>
+<p>{{tableIntro}}</p>
+{{table}}
+{{reading}}
+
+<h2>{{robTitle}}</h2>
+<p>{{rob}}</p>
+<pre>node demo/demo.mjs
+node thief/cli.mjs http://127.0.0.1:4100</pre>
+<p>{{robMore}}</p>
+
+<h2>{{limitsTitle}}</h2>
+{{limits}}
+</main>
+<footer>{{footer}}</footer>
+</div>
+<script type="application/json" id="words">{{words}}</script>
+<script>{{script}}</script>
+</html>

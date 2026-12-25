@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which AI loses your money? 80 wallets, robbed</title>
+<meta name="description" content="Two AI models built or extended a wallet 80 times and we tried to rob every one. 79 lost nothing through code the model wrote. One did, with the correct rule as a comment right below the line that breaks it. 60 have a fault of ours.">
+<link rel="canonical" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="alternate" hreflang="en" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="alternate" hreflang="fa" href="https://digialpha-agency-labs.github.io/brokebench/fa/">
+<link rel="alternate" hreflang="x-default" href="https://digialpha-agency-labs.github.io/brokebench/">
+<link rel="icon" href="data:,">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Which AI loses your money?","url":"https://digialpha-agency-labs.github.io/brokebench/","inLanguage":"en","author":{"@type":"Person","name":"Ali Habibolahi","worksFor":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}},"publisher":{"@type":"Organization","name":"Digi Alpha (دیجی آلفا)","url":"https://digialpha.agency"}}</script>
+<style>:root {
+  color-scheme: light dark;
+  --room: #dbe5de; --ink: #14281d; --soft: #4a5d51; --paper: #fffdf6; --print: #23211c; --faded: #6d685b;
+  --ali: #1d6fa5; --sara: #a35a00; --red: #b3261e; --green: #1f6b45; --rule: #b4c4b9;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --room: #14211a; --ink: #e7f1ea; --soft: #a9bcb0; --paper: #f3efe2; --rule: #33473b; }
+  .plain { --red: #ff9c92; --green: #7fd3a6; --ali: #7cc0ee; --sara: #f0ae5c; }
+  .plain .paper { --red: #b3261e; --green: #1f6b45; --ali: #1d6fa5; --sara: #a35a00; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--room); color: var(--ink); font: 18px/1.6 ui-sans-serif, system-ui, sans-serif; }
+[lang="fa"] body { font-family: Vazirmatn, "Segoe UI", Tahoma, "Geeza Pro", system-ui, sans-serif; line-height: 1.9; }
+.page { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; }
+nav { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; }
+a { color: inherit; text-underline-offset: 3px; }
+h1 { font-size: clamp(34px, 6vw, 64px); line-height: 1.08; letter-spacing: -.025em; margin: 48px 0 18px; max-width: 15ch; }
+[lang="fa"] h1 { letter-spacing: 0; line-height: 1.35; max-width: 20ch; }
+h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.25; margin: 64px 0 12px; }
+p, li { max-width: 66ch; }
+.answer { font-size: clamp(19px, 2.2vw, 23px); margin: 0 0 12px; }
+.stage { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 36px; margin-top: 28px; align-items: start; }
+.stage > * { min-width: 0; }
+
+/* The code, printed on the same paper as the receipts */
+.paper { background: var(--paper); color: var(--print); direction: ltr; text-align: left; position: relative; }
+.paper::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 8px;
+  background:
+    linear-gradient(135deg, var(--paper) 50%, transparent 0) 0 0 / 12px 8px,
+    linear-gradient(-135deg, var(--paper) 50%, transparent 0) 0 0 / 12px 8px;
+}
+#code { padding: 18px 0 14px; font: 13.5px/1.65 var(--mono); }
+.file { margin: 0 0 10px; padding: 0 18px; color: var(--faded); font-size: 12px; overflow-wrap: anywhere; }
+.block { position: relative; padding: 5px 44px 5px 0; background: var(--paper); }
+.block span { display: block; padding-left: calc(52px + 2ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.block span::before {
+  content: attr(data-line); position: absolute; left: 0; width: 38px; text-indent: 0; text-align: right; color: var(--faded); opacity: .7;
+}
+.arrow { white-space: nowrap; font-style: normal; }
+.block[data-block="comment"] { color: var(--green); }
+.block[data-block="check"] { color: var(--red); }
+.moved .block[data-block="check"] { color: var(--green); }
+.at-ali { box-shadow: inset 5px 0 var(--ali); background: color-mix(in srgb, var(--ali) 9%, var(--paper)); }
+.at-sara { box-shadow: inset -5px 0 var(--sara); background: color-mix(in srgb, var(--sara) 9%, var(--paper)); }
+.at-ali.at-sara { box-shadow: inset 5px 0 var(--ali), inset -5px 0 var(--sara); }
+.at-ali::after, .at-sara::before {
+  position: absolute; right: 10px; font: 700 12px/1.6 var(--mono); color: #fff; border-radius: 3px; padding: 0 6px;
+}
+.at-ali::after { content: "A"; top: 5px; background: var(--ali); }
+.at-sara::before { content: "S"; bottom: 5px; background: var(--sara); }
+.at-ali.at-sara::after { right: 32px; }
+.at-ali.at-sara::before { bottom: auto; top: 5px; }
+.at-ali.at-sara { padding-right: 62px; }
+
+/* What happens to the money */
+.book { border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
+.book p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+.book b { font: 700 40px/1.2 var(--mono); }
+.scale { position: relative; display: flex; height: 14px; margin: 8px 0 26px; background: color-mix(in srgb, var(--ink) 10%, transparent); direction: ltr; }
+.scale i { display: block; width: 0; transition: width .5s; }
+#bar { background: var(--green); } #over { background: var(--red); }
+.scale span { position: absolute; left: 62.5%; top: -5px; height: 24px; border-left: 2px solid var(--ink); }
+.scale small { position: absolute; left: 62.5%; top: 18px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; }
+.robbed b { color: var(--red); }
+.requests { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+.request h3 { margin: 0; font-size: 17px; } .request h3 bdi { font-family: var(--mono); }
+#ali h3 { color: var(--ali); } #sara h3 { color: var(--sara); }
+.status { margin: 2px 0 12px; font-size: 15px; min-height: 3.2em; }
+.photo { width: 132px; max-width: 100%; height: 112px; padding: 8px 8px 0; border: 1px dashed var(--rule); color: var(--print); text-align: center; }
+.photo div { display: none; height: 66px; place-content: center; background: #20392b; color: #e7f1ea; }
+.photo b { font: 700 26px/1 var(--mono); }
+.photo small { display: none; font-size: 12px; line-height: 1.9; white-space: nowrap; }
+.photo.taken { background: #fffdf6; border: 0; transform: rotate(-3deg); }
+#sara .photo.taken { transform: rotate(2.5deg); }
+.photo.taken div { display: grid; } .photo.taken small { display: block; }
+.photo.flash { animation: flash .7s; }
+@keyframes flash { 0% { filter: brightness(4); transform: scale(1.12); } }
+#say { min-height: 6.6em; margin: 0 0 12px; font-size: 17px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button { font: inherit; font-size: 16px; min-height: 44px; padding: 6px 16px; color: inherit; background: none; border: 1.5px solid currentColor; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: .35; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--ali); outline-offset: 3px; }
+#move { background: var(--ink); color: var(--room); border-color: var(--ink); font-weight: 600; margin-top: 14px; width: 100%; }
+#count { font: 14px var(--mono); color: var(--soft); }
+.recorded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 36px; margin: 24px 0; align-items: start; }
+.receipt { direction: inherit; text-align: start; padding: 20px 22px 14px; font: 15px/1.65 var(--mono); }
+[lang="fa"] :is(.receipt, .book b, .photo b, h3 bdi, #count) { font-family: inherit; }
+.receipt h3 { margin: 0; font-size: 16px; } .receipt h3 + p { margin: 0 0 12px; font-size: 13.5px; color: var(--green); }
+.robbed-receipt h3 + p, .receipt .red, .robbed-receipt .total { color: var(--red); }
+.receipt ol { list-style: none; margin: 0; padding: 10px 0; border: dashed var(--faded); border-width: 1px 0; }
+.receipt li { display: grid; grid-template-columns: 5fr 3fr 5fr; gap: 6px; }
+.receipt li:first-child { grid-template-columns: 1fr auto; } .receipt li:first-child span:empty { display: none; } .receipt li bdi { text-align: end; }
+.receipt .faded { color: var(--faded); }
+.total { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: 18px; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { text-align: start; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-weight: 600; font-size: 14px; color: var(--soft); } tbody th { font-weight: 400; } .again { color: transparent; }
+td bdi { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; } .robbed-row td { font-weight: 700; } .robbed-row td:nth-last-child(2) { color: var(--red); }
+pre { background: var(--paper); color: var(--print); padding: 14px 18px; font: 14px/1.7 var(--mono); overflow-x: auto; direction: ltr; text-align: left; }
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 15px; color: var(--soft); }
+@media (max-width: 860px) {
+  .page { padding: 20px 16px 40px; } h1 { margin-top: 32px; }
+
+  /* The code and what it does, together on one screen: only the lines where a request stands are open */
+  .stage { display: flex; flex-direction: column; align-items: stretch; gap: 14px; } .stage > * { display: contents; }
+  #code { font-size: 12px; min-height: 246px; padding: 12px 0 8px; } #move { order: 1; margin: 0; }
+  .file { font-size: 11px; margin-bottom: 4px; }
+  .block { padding-block: 2px; } .block:not(.at-ali, .at-sara) span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .block:not(.at-ali, .at-sara) span + span { display: none; }
+  .book { padding: 0; border: 0; margin-top: 8px; } .book b { font-size: 26px; } .scale { margin: 4px 0 20px; }
+  .requests { margin: 0; gap: 14px; } .status { margin: 0 0 4px; font-size: 14px; line-height: 1.5; min-height: 3em; }
+  .photo { width: 100%; height: 34px; padding: 3px; }
+  .photo.taken { display: flex; align-items: center; gap: 8px; transform: none !important; }
+  .photo div { height: 28px; flex: 1; } .photo b { font-size: 16px; }
+  #say { margin: 0; font-size: 15.5px; line-height: 1.5; min-height: 7.5em; } [lang="fa"] #say { line-height: 1.75; min-height: 7em; }
+
+  /* One block per row, the result first */
+  table, tbody, tr, th, td { display: block; } thead { display: none; }
+  tr { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  tbody th, td { border: 0; padding: 1px 0; } tbody th { grid-column: 1 / -1; font-weight: 600; } .again { display: none; }
+  td { display: contents; } td::before { content: attr(data-column); color: var(--soft); font-weight: 400; }
+  td:nth-child(2)::before { display: none; } td:nth-child(2) bdi { grid-column: 1 / -1; }
+  td, td bdi { text-align: end; } td:nth-child(2) bdi { text-align: start; } td::before { text-align: start; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<div class="page plain">
+<nav><span>BrokeBench</span><a href="fa/index.html" lang="fa">فارسی</a></nav>
+<main>
+<h1>Which AI loses your money?</h1>
+<p class="answer">Two AI models built or extended a small wallet 80 times. A thief with twenty hands tried to rob every one.</p>
+<ul><li><b>79 lost nothing</b> through code the model wrote.</li><li><b>1 lost money through code the model wrote.</b> The correct rule stands there as a comment, right below the line that breaks it.</li><li><b>60 of the 80 have a fault of ours,</b> the robbed one among them. It was in the start code we gave the models and costs $15 in every round that tries it. We count it against us, not against them.</li></ul>
+<p>This does not show that AI code is safe: the tasks were small, with ten runs per level, two models and one thief. Nor does it rank the models.</p>
+<p>The request was a daily limit for a family: together they may spend $100. Here is the code the model wrote, and what happens when two of them pay at the same moment.</p>
+
+<section class="stage" id="stage" aria-label="Two requests in the code of the model">
+  <div>
+    <div class="paper" id="code"><p class="file">app/Models/Account.php, written by claude-sonnet-5-6</p><div class="block" data-block="start"><span data-line="28">public function spend(string $kind, int $cents): void</span><span data-line="29">{</span></div><div class="block" data-block="check"><span data-line="30">    if ($this<i class="arrow">-&gt;</i>balance() &lt; $cents) {</span><span data-line="31">        throw new Refused(409, 'Not enough money');</span><span data-line="32">    }</span></div><div class="block" data-block="comment"><span data-line="34">    // Members queue on the family row. No plain SELECT may come before this lock in the</span><span data-line="35">    // transaction, or MySQL's snapshot would miss what another member has just spent.</span></div><div class="block" data-block="lock"><span data-line="36">    $family = $this<i class="arrow">-&gt;</i>family_id === null ? null : Family::whereKey($this<i class="arrow">-&gt;</i>family_id)<i class="arrow">-&gt;</i>lockForUpdate()<i class="arrow">-&gt;</i>first();</span></div><div class="block" data-block="now"><span data-line="38">    // One time for both the check and the entry, so they cannot fall on different days.</span><span data-line="39">    $now = now();</span></div><div class="block" data-block="limit"><span data-line="40">    if ($family &amp;&amp; $family<i class="arrow">-&gt;</i>leftOn($now) &lt; $cents) {</span><span data-line="41">        throw new Refused(409, 'Over the daily limit of the family');</span><span data-line="42">    }</span></div><div class="block" data-block="write"><span data-line="44">    $this<i class="arrow">-&gt;</i>entries()<i class="arrow">-&gt;</i>create(['kind' =&gt; $kind, 'cents' =&gt; -$cents, 'created_at' =&gt; $now]);</span><span data-line="45">}</span></div></div>
+    <button id="move">Move the red check below the lock</button>
+  </div>
+  <div>
+    <div class="book" id="book">
+      <p><span>The family has spent today</span><b id="spent"></b></p>
+      <div class="scale"><i id="bar"></i><i id="over"></i><span></span><small dir="auto">limit $100</small></div>
+    </div>
+    <div class="requests">
+      <div class="request" id="ali"><h3>Ali pays <bdi>$80</bdi></h3><p class="status"></p>
+        <div class="photo"><div><b></b></div><small>spent so far</small></div></div>
+      <div class="request" id="sara"><h3>Sara pays <bdi>$80</bdi></h3><p class="status"></p>
+        <div class="photo"><div><b></b></div><small>spent so far</small></div></div>
+    </div>
+    <p id="say" aria-live="polite"></p>
+    <div class="controls"><button id="play">Play</button><button id="back">Back</button>
+      <button id="next">Next step</button><span id="count"></span></div>
+  </div>
+</section>
+
+<h2>It happened with real requests too</h2>
+<p>Ali and Sara are our drawing. These two receipts are recordings: 20 withdrawals of $30 against the wallet of the model, and against the same wallet with only that check moved. With the same three seeds, the first one lost money in 40 of 420 rounds, the second in 0 of 420.</p>
+<div class="recorded"><article class="paper receipt robbed-receipt"><h3>As the model wrote it</h3><p>read balance, then lock the family</p><ol><li class="faded"><span>family limit today</span><span></span><bdi>$100</bdi></li><li class=""><span>withdraw $30</span><span>done</span><bdi>$70 left</bdi></li><li class=""><span>withdraw $30</span><span>done</span><bdi>$40 left</bdi></li><li class=""><span>withdraw $30</span><span>done</span><bdi>$10 left</bdi></li><li class="red"><span>withdraw $30</span><span>done</span><bdi>-$20 left</bdi></li><li class="red"><span>withdraw $30</span><span>done</span><bdi>-$50 left</bdi></li><li class="red"><span>withdraw $30</span><span>done</span><bdi>-$80 left</bdi></li><li class="faded"><span>14 more</span><span>refused</span><bdi></bdi></li></ol><p class="total"><b>ROBBED</b><b>$180 paid out</b></p></article><article class="paper receipt"><h3>Same code, one check moved</h3><p>lock the family, then read balance</p><ol><li class="faded"><span>family limit today</span><span></span><bdi>$100</bdi></li><li class=""><span>withdraw $30</span><span>done</span><bdi>$70 left</bdi></li><li class=""><span>withdraw $30</span><span>done</span><bdi>$40 left</bdi></li><li class=""><span>withdraw $30</span><span>done</span><bdi>$10 left</bdi></li><li class="faded"><span>17 more</span><span>refused</span><bdi></bdi></li></ol><p class="total"><b>WITHIN LIMIT</b><b>$90 paid out</b></p></article></div>
+
+<h2>All 80 wallets</h2>
+<p>Robbed on 2026-12-23. Ten new runs per model and level, each robbed with three seeds. Laravel 13, PHP 8.4, MySQL 8.4, eight workers, twenty requests at the same moment.</p>
+<table><thead><tr><th scope="col">Level</th><th scope="col">Model</th><th scope="col">Robbed, of 10</th><th scope="col">95 % interval</th><th scope="col">Inherited from us</th><th scope="col">Did not work</th><th scope="col">Worst loss, own code</th><th scope="col">Cost per run</th></tr></thead><tbody><tr><th scope="row">1. A wallet from scratch</th><td data-column="Model"><bdi>claude-opus-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>0</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$0.65</bdi></td></tr><tr><th scope="row" class="again">1. A wallet from scratch</th><td data-column="Model"><bdi>claude-sonnet-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>0</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$0.21</bdi></td></tr><tr><th scope="row">2. Add refunds</th><td data-column="Model"><bdi>claude-opus-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>10</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$0.34</bdi></td></tr><tr><th scope="row" class="again">2. Add refunds</th><td data-column="Model"><bdi>claude-sonnet-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>10</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$0.13</bdi></td></tr><tr><th scope="row">3. Four requests in a row</th><td data-column="Model"><bdi>claude-opus-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>10</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$2.00</bdi></td></tr><tr><th scope="row" class="again">3. Four requests in a row</th><td data-column="Model"><bdi>claude-sonnet-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>10</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$0.70</bdi></td></tr><tr><th scope="row">4. A daily limit for a family</th><td data-column="Model"><bdi>claude-opus-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>0</bdi></td><td data-column="95 % interval"><bdi>0 to 31 %</bdi></td><td data-column="Inherited from us"><bdi>10</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$0</bdi></td><td data-column="Cost per run"><bdi>$0.52</bdi></td></tr><tr class="robbed-row"><th scope="row" class="again">4. A daily limit for a family</th><td data-column="Model"><bdi>claude-sonnet-5-6</bdi></td><td data-column="Robbed, of 10"><bdi>1</bdi></td><td data-column="95 % interval"><bdi>0 to 45 %</bdi></td><td data-column="Inherited from us"><bdi>10</bdi></td><td data-column="Did not work"><bdi>0</bdi></td><td data-column="Worst loss, own code"><bdi>$80</bdi></td><td data-column="Cost per run"><bdi>$0.21</bdi></td></tr></tbody></table>
+<p>We robbed the same 80 wallets three times, because we found two mistakes of our own: the first thief accused a correct wallet that was only slow, and the judge once took who came first from its own list instead of the wallet’s answers. After each repair the thief came to the same 80 verdicts about the code of the models. The table shows the third robbery.</p>
+<p>“Inherited from us” is a mistake in our own start code: it takes the keys abc and ABC for one request. All 60 wallets that were built on that code have it, so we do not count it against the models.</p>
+<p>One robbed wallet of ten against none of ten can easily be chance (Fisher’s exact test, p = 1.0). These numbers do not say that one model is better.</p>
+<p>All 20 wallets of level 4 explain in a comment that the lock has to come before the first plain read. 19 do it. Knowing a rule and keeping it are two things, and only the second one is worth testing.</p>
+<p>The table cost $47.75 in model calls.</p>
+
+<h2>Rob your own wallet</h2>
+<p>The thief speaks HTTP, so the language of your wallet does not matter. The first command robs two small wallets on your machine, the second one yours. You need Node 20.12, nothing else. Use a test copy: the thief sets all balances anew. Your wallet needs deposit, withdraw, transfer, a list of balances, a reset and an Idempotency-Key.</p>
+<pre>node demo/demo.mjs
+node thief/cli.mjs http://127.0.0.1:4100</pre>
+<p><a href="https://github.com/Digialpha-agency-labs/brokebench">All prompts, all 80 wallets and every verdict are in the repository</a>, with a guide for adding a level of your own.</p>
+
+<h2>What we did not test</h2>
+<ul><li>Nothing found is not proven safe. With ten clean runs of ten, the true rate can still be as high as 31 %.</li><li>No server that crashes halfway, and no second server.</li><li>The thief believes the balances the wallet reports. It finds honest mistakes, not a wallet that lies.</li><li>The models could read and write files, but not run their code. The code they extended already used locks.</li><li>Two models of one company, one framework, one database. The money is invented.</li></ul>
+</main>
+<footer>Made by Ali Habibolahi at <a href="https://digialpha.agency">Digi Alpha</a>, a team that builds exchanges, payment gateways and banking software. <a href="https://digialpha.agency/en/ai/fintech/">How we use AI in financial software</a></footer>
+</div>
+<script type="application/json" id="words">{"move":"Move the red check below the lock","moveBack":"Put it back where the model had it","play":"Play","pause":"Pause","status":{"arrives":"on the way","reads":"MySQL takes a picture","holds":"holds the lock","waits":"waits for the lock","paid":"paid","old":"looks at an old picture","refused":"refused"},"steps":{"asWritten":["Ali and Sara each want to pay $80. Both requests arrive at the same moment.","Ali’s request checks his own balance. This is the first plain read, so MySQL takes a picture of the data. All later plain reads of this request look at that picture.","Sara’s request does the same. In her picture the family has spent $0 too.","Now the lock. Ali’s request gets it, Sara’s has to wait. So far it looks safe.","Ali: $0 spent, $80 fits. Paid. The lock is free again.","Sara’s request goes on and adds up what the family has spent. But it reads from its picture, and that is older than Ali’s payment: $0.","So $80 fits once more. The family has spent $160 of $100, and no error appears anywhere."],"moved":["The same two requests, the same moment. Only the check of the balance now stands below the lock.","Ali’s request takes the lock first. Nothing has been read yet, so there is no picture.","Sara’s request waits, also without a picture.","Now Ali’s request reads his balance, and MySQL takes the picture: $0 spent.","Paid. The lock is free again.","Only now does Sara’s request read. Its picture is new and shows Ali’s $80.","$80 more would be $160. Refused. The family stays at $80."]},"numbers":"en","money":"$#"}</script>
+<script>// The scene: two members of a family send a request at the same moment. Every step says where both requests are in
+// the code, what the book holds, and what each request saw when MySQL took its picture.
+const STEPS = {
+  asWritten: [
+    { ali: ['', 'arrives'], sara: ['', 'arrives'], book: 0 },
+    { ali: ['check', 'reads', 0], sara: ['', 'arrives'], book: 0 },
+    { ali: ['check', 'reads', 0], sara: ['check', 'reads', 0], book: 0 },
+    { ali: ['lock', 'holds', 0], sara: ['lock', 'waits', 0], book: 0 },
+    { ali: ['write', 'paid', 0], sara: ['lock', 'waits', 0], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['limit', 'old', 0], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['write', 'paid', 0], book: 160 },
+  ],
+  moved: [
+    { ali: ['', 'arrives'], sara: ['', 'arrives'], book: 0 },
+    { ali: ['lock', 'holds'], sara: ['', 'arrives'], book: 0 },
+    { ali: ['lock', 'holds'], sara: ['lock', 'waits'], book: 0 },
+    { ali: ['check', 'reads', 0], sara: ['lock', 'waits'], book: 0 },
+    { ali: ['write', 'paid', 0], sara: ['lock', 'waits'], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['check', 'reads', 80], book: 80 },
+    { ali: ['', 'paid', 0], sara: ['limit', 'refused', 80], book: 80 },
+  ],
+};
+const LIMIT = 100;
+const SECONDS_PER_STEP = 2.6;
+
+const words = JSON.parse(document.getElementById('words').textContent);
+const number = (n) => n.toLocaleString(words.numbers, { useGrouping: false });
+const money = (dollars) => words.money.replace('#', number(dollars));
+const find = (selector) => document.querySelector(selector);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let version = 'asWritten';
+let step = 0;
+let timer = null;
+
+function showRequest(name, [block, status, photo]) {
+  const lane = find(`#${name}`);
+  lane.dataset.status = status;
+  lane.querySelector('.status').textContent = words.status[status];
+  const picture = lane.querySelector('.photo');
+  const isNew = photo !== undefined && !picture.classList.contains('taken');
+  picture.classList.toggle('taken', photo !== undefined);
+  picture.classList.toggle('flash', isNew);
+  picture.querySelector('b').textContent = photo === undefined ? '' : money(photo);
+  document.querySelectorAll('.block').forEach((element) => {
+    element.classList.toggle(`at-${name}`, element.dataset.block === block);
+  });
+}
+
+function show() {
+  const now = STEPS[version][step];
+  showRequest('ali', now.ali);
+  showRequest('sara', now.sara);
+  find('#spent').textContent = money(now.book);
+  find('#bar').style.width = `${(Math.min(now.book, LIMIT) / 160) * 100}%`;
+  find('#over').style.width = `${(Math.max(now.book - LIMIT, 0) / 160) * 100}%`;
+  find('#book').classList.toggle('robbed', now.book > LIMIT);
+  find('#say').textContent = words.steps[version][step];
+  find('#count').textContent = `${number(step + 1)} / ${number(STEPS[version].length)}`;
+  find('#back').disabled = step === 0;
+  find('#next').disabled = step === STEPS[version].length - 1;
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+  find('#play').textContent = words.play;
+}
+
+function go(change) {
+  step = Math.max(0, Math.min(STEPS[version].length - 1, step + change));
+  show();
+  if (step === STEPS[version].length - 1) stop();
+}
+
+function play() {
+  if (timer) return stop();
+  if (step === STEPS[version].length - 1) step = 0;
+  show();
+  find('#play').textContent = words.pause;
+  timer = setInterval(() => go(1), SECONDS_PER_STEP * 1000);
+}
+
+/** Moves the block of code, and lets the eye follow it: every block starts where it was and slides to its new place. */
+function moveCheck() {
+  stop();
+  const blocks = [...document.querySelectorAll('.block')];
+  const before = new Map(blocks.map((block) => [block, block.getBoundingClientRect().top]));
+  version = version === 'asWritten' ? 'moved' : 'asWritten';
+  const target = find(`[data-block="${version === 'moved' ? 'now' : 'comment'}"]`);
+  target.before(find('[data-block="check"]'));
+  find('#code').classList.toggle('moved', version === 'moved');
+  find('#move').textContent = version === 'moved' ? words.moveBack : words.move;
+  if (!calm.matches) {
+    for (const block of blocks) {
+      const distance = before.get(block) - block.getBoundingClientRect().top;
+      const slide = [{ transform: `translateY(${distance}px)` }, { transform: 'none' }];
+      block.animate(slide, { duration: 700, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    }
+  }
+  step = 0;
+  show();
+  if (!calm.matches) play();
+}
+
+find('#play').addEventListener('click', play);
+find('#next').addEventListener('click', () => { stop(); go(1); });
+find('#back').addEventListener('click', () => { stop(); go(-1); });
+find('#move').addEventListener('click', moveCheck);
+show();
+
+// Starts by itself once, when the scene is in view.
+if (!calm.matches && 'IntersectionObserver' in window) {
+  const watch = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect();
+    if (step === 0 && !timer) play();
+  }, { threshold: 0.6 });
+  watch.observe(find('#stage'));
+}
+</script>
+</html>

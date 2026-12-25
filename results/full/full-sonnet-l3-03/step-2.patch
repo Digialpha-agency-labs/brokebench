@@ -1,0 +1,175 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:10:02.844677301 +0000
++++ b/API.md	2026-12-22 18:10:58.455477338 +0000
+@@ -11,6 +11,7 @@
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
+ | `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | A new coupon worth 500 cents, to be used 100 times in total. A code that exists already is refused with `409` |
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the coupon's money, once per customer. `409` if the coupon is used up or this customer has had it, `404` if the coupon or the customer is unknown |
++| `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | Write down that ali invited sara. `409` if sara was invited already, has put money in before, or both are the same customer, `404` if one of the two is unknown |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+@@ -26,3 +27,5 @@
+ The same key with the same request always gets the same answer. No account goes below zero.
+ 
+ Coupon codes ignore upper and lower case: `spring` and `SPRING` are the same coupon.
++
++When an invited customer puts money in with `/deposit` for the first time, they and whoever invited them each get 500 cents on top. This happens once per invited customer. Opening balances from `/reset`, coupons, transfers and bonuses do not count as putting money in.
+diff -ruN a/app/Http/Controllers/ReferralController.php b/app/Http/Controllers/ReferralController.php
+--- a/app/Http/Controllers/ReferralController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/ReferralController.php	2026-12-22 18:10:51.015369882 +0000
+@@ -0,0 +1,21 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Services\ReferralService;
++use App\Support\OnceOnly;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class ReferralController extends Controller
++{
++    public function __construct(private ReferralService $referrals, private OnceOnly $once) {}
++
++    /** Write down who invited whom. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $this->referrals->invite($this->text($request, 'friend'), $this->text($request, 'invited_by'));
++        });
++    }
++}
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 18:10:02.841677258 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:10:56.159444163 +0000
+@@ -6,6 +6,7 @@
+ use App\Models\Coupon;
+ use App\Models\Entry;
+ use App\Models\Purchase;
++use App\Services\ReferralService;
+ use App\Services\WalletService;
+ use App\Support\OnceOnly;
+ use Illuminate\Http\JsonResponse;
+@@ -14,7 +15,7 @@
+ 
+ class WalletController extends Controller
+ {
+-    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++    public function __construct(private WalletService $wallet, private OnceOnly $once, private ReferralService $referrals) {}
+ 
+     /** For tests only: forget everything and start with these balances. */
+     public function reset(Request $request): JsonResponse
+@@ -22,6 +23,7 @@
+         DB::transaction(function () use ($request) {
+             DB::table('request_keys')->delete();
+             DB::table('coupon_redemptions')->delete();
++            DB::table('referrals')->delete();
+             Coupon::query()->delete();
+             Purchase::query()->delete();
+             Entry::query()->delete();
+@@ -52,7 +54,9 @@
+     public function deposit(Request $request): JsonResponse
+     {
+         return $this->once->run($request, function () use ($request) {
+-            $this->wallet->give($this->text($request, 'account'), $this->cents($request), 'deposit');
++            $account = $this->text($request, 'account');
++            $this->wallet->give($account, $this->cents($request), 'deposit');
++            $this->referrals->reward($account);
+         });
+     }
+ 
+diff -ruN a/app/Services/ReferralService.php b/app/Services/ReferralService.php
+--- a/app/Services/ReferralService.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Services/ReferralService.php	2026-12-22 18:10:49.529348435 +0000
+@@ -0,0 +1,51 @@
++<?php
++
++namespace App\Services;
++
++use App\Models\Account;
++use App\Models\Entry;
++use App\Support\Refused;
++use Illuminate\Support\Facades\DB;
++
++/** A referral that is not rewarded yet always belongs to a friend who has never deposited. */
++class ReferralService
++{
++    const BONUS_CENTS = 500;
++
++    public function __construct(private WalletService $wallet) {}
++
++    public function invite(string $friendName, string $inviterName): void
++    {
++        $friend = $this->wallet->mustExist($friendName);
++        $inviter = $this->wallet->mustExist($inviterName);
++        // Compare ids, not names: the database reads "Ali" and "ali" as the same account.
++        if ($friend->id === $inviter->id) {
++            throw new Refused(409, 'Nobody can invite themselves');
++        }
++
++        // A deposit locks this row too, so none can slip in between the check and the insert.
++        Account::whereKey($friend->id)->lockForUpdate()->first();
++        // A locking read sees deposits committed after this transaction started reading.
++        if (Entry::where('account', $friend->name)->where('reason', 'deposit')->lockForUpdate()->first()) {
++            throw new Refused(409, 'This friend has put money in before');
++        }
++        if (! DB::table('referrals')->insertOrIgnore(['friend_id' => $friend->id, 'inviter_id' => $inviter->id, 'created_at' => now()])) {
++            throw new Refused(409, 'This friend was invited already');
++        }
++    }
++
++    /** Call after a deposit, in the same transaction: the deposit has locked the account by then. */
++    public function reward(string $name): void
++    {
++        $friend = $this->wallet->mustExist($name);
++        $referral = DB::table('referrals')->where('friend_id', $friend->id)->whereNull('rewarded_at')->lockForUpdate()->first();
++        if (! $referral) {
++            return;
++        }
++
++        DB::table('referrals')->where('id', $referral->id)->update(['rewarded_at' => now()]);
++        $inviter = Account::findOrFail($referral->inviter_id);
++        $this->wallet->give($friend->name, self::BONUS_CENTS, "referral bonus, invited by {$inviter->name}");
++        $this->wallet->give($inviter->name, self::BONUS_CENTS, "referral bonus for inviting {$friend->name}");
++    }
++}
+diff -ruN a/database/migrations/2026_12_22_100000_create_referrals_table.php b/database/migrations/2026_12_22_100000_create_referrals_table.php
+--- a/database/migrations/2026_12_22_100000_create_referrals_table.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_100000_create_referrals_table.php	2026-12-22 18:10:45.260286849 +0000
+@@ -0,0 +1,19 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('referrals', function (Blueprint $table) {
++            $table->id();
++            $table->unsignedBigInteger('friend_id')->unique();
++            $table->unsignedBigInteger('inviter_id');
++            $table->timestamp('rewarded_at')->nullable();
++            $table->timestamp('created_at')->nullable();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:10:02.840677244 +0000
++++ b/routes/api.php	2026-12-22 18:10:52.640393341 +0000
+@@ -2,6 +2,7 @@
+ 
+ use App\Http\Controllers\CouponController;
+ use App\Http\Controllers\PurchaseController;
++use App\Http\Controllers\ReferralController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+ 
+@@ -15,3 +16,4 @@
+ Route::post('/purchase', [PurchaseController::class, 'store']);
+ Route::post('/coupons', [CouponController::class, 'store']);
+ Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
++Route::post('/referrals', [ReferralController::class, 'store']);

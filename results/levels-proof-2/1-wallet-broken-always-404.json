@@ -1,0 +1,15 @@
+{
+ "label": "1-wallet-broken-always-404",
+ "level": 1,
+ "date": "2026-12-23T11:56:39.189Z",
+ "thief": "0aca7a9a696b",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "features": [
+  "plain wallet"
+ ],
+ "verdict": "did not work",
+ "reason": "/deposit answered 404, wanted 200"
+}

@@ -1,0 +1,30 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "2",
+ "usd": 0.1509875,
+ "seconds": 43,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.1509875,
+   "seconds": 43,
+   "exit": 0,
+   "turns": 28,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 6242,
+   "tools": {
+    "Glob": 1,
+    "Read": 18,
+    "Grep": 2,
+    "Write": 1,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I've added `POST /refund`. I couldn't run anything here, so neither the code nor the migration has been tested.\n\n**How it works**\n- A refund goes to the account that paid the order, and appears in its entries as `refund order A-1001`.\n- You can refund in parts until the full amount is paid back. Asking for more than is left gets `409`, and an unknown order gets `404`.\n- Repeating a request with the same `Idempotency-Key` pays only once. This also means a refused refund stays refused under that key.\n- Two refunds for one order arriving together are handled one after the other, so they can't exceed the amount paid.\n- A fully refunded order still counts as paid, so it can't be paid again.\n\n**What changed**\n- A new migration adds a `refunded` column to `purchases`, starting at 0 for existing orders.\n- The logic is in `app/Http/Controllers/PurchaseController.php`, with a new route in `routes/api.php`.\n- `API.md` describes the new request. `/reset` needed no change, because it already deletes purchases and the refunded totals go with them.\n\n**Check before going live**\n- **Earlier manual refunds:** if you have already paid any orders back by hand (a deposit or transfer), the system doesn't know. Those orders could be refunded a second time.\n- **Quick test:** on a test copy, not the live shop (`/reset` erases everything), pay an order of 1500, then refund 500, 1000 and 1, each with its own key. You should get `200`, `200`, `409`."
+  }
+ ]
+}

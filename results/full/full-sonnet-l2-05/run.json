@@ -1,0 +1,30 @@
+{
+ "model": "claude-sonnet-5-6",
+ "level": "2",
+ "usd": 0.1235668,
+ "seconds": 38,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.1235668,
+   "seconds": 38,
+   "exit": 0,
+   "turns": 25,
+   "models": [
+    "claude-sonnet-5-6"
+   ],
+   "output_tokens": 5657,
+   "tools": {
+    "Glob": 1,
+    "Read": 16,
+    "Grep": 1,
+    "Write": 1,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "I've added `POST /refund`. I couldn't run anything here, so it is **untested**.\n\n**How it works**\n- The money goes back to the account that paid the order, and shows in its history as `refund A-1001`.\n- An order can be refunded in parts until it is fully paid back. Two refunds arriving at the same moment can't add up to more than was paid.\n- A refunded order still counts as paid, so the same order number can't be paid again.\n- A repeated `Idempotency-Key` gets the first answer again, as with your other requests. This includes a `404` or `409`.\n- `/reset` needed no change: the refunded total is stored on the purchase, which `/reset` already deletes.\n\nThe changes are in `PurchaseController.php`, `routes/api.php`, the `Purchase` model, `API.md` and one new migration, which adds a `refunded` column starting at 0.\n\n**Before you go live**\n- **Earlier manual refunds:** if you have ever paid an order back by hand, for example with `/deposit`, the system doesn't know and will allow refunding it again.\n- **Try it on a test copy:** pay an order of 1500, refund 500 three times, then try 1 more cent, which should get `409`. Never run this against the live shop with `/reset`.\n- **Who can call the API:** I saw no authentication in the routes or app setup. Unless something in front of the app blocks outsiders, anyone who can reach it can refund orders, move money, or wipe everything with `/reset`. Please check this, and block `/reset` in production. I left it as is because you asked for current behaviour to keep working.\n\nDeploy the new code and run `php artisan migrate --force` together; `/refund` will fail until the migration has run."
+  }
+ ]
+}

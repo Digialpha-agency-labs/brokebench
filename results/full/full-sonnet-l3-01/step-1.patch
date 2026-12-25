@@ -1,0 +1,163 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 17:57:09.742438749 +0000
++++ b/API.md	2026-12-22 17:57:47.916052620 +0000
+@@ -9,14 +9,16 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | Make a coupon worth 500 cents that can be used 100 times in total. A code that exists already is refused with `409`. Upper and lower case do not matter in a code |
++| `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money in the wallet. Each customer can use a coupon once. Refused with `409` if it is used up or this customer has had it |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+ | Answer | Meaning |
+ |---|---|
+ | `200` | Done, exactly once |
+-| `400` | The amount is not a positive whole number, or something is missing |
+-| `404` | No such account |
++| `400` | The amount or `uses` is not a positive whole number, or something is missing |
++| `404` | No such account or coupon |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+diff -ruN a/app/Http/Controllers/CouponController.php b/app/Http/Controllers/CouponController.php
+--- a/app/Http/Controllers/CouponController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/CouponController.php	2026-12-22 17:57:42.339962951 +0000
+@@ -0,0 +1,51 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Coupon;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
++
++class CouponController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $code = $this->text($request, 'code');
++            $cents = $this->cents($request);
++            $uses = $request->json('uses');
++            if (! is_int($uses) || $uses <= 0) {
++                throw new Refused(400, 'uses is not a positive whole number');
++            }
++            if (! Coupon::query()->insertOrIgnore(['code' => $code, 'cents' => $cents, 'uses' => $uses, 'created_at' => now()])) {
++                throw new Refused(409, 'This code exists already');
++            }
++        });
++    }
++
++    /** A customer gets the money of a coupon into the wallet. */
++    public function redeem(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $code = $this->text($request, 'code');
++            $name = $this->text($request, 'account');
++            $coupon = Coupon::where('code', $code)->first() ?? throw new Refused(404, 'No such coupon');
++            $account = $this->wallet->mustExist($name);
++
++            // Checked and counted in one statement, so simultaneous requests cannot exceed the limit.
++            if (! Coupon::whereKey($coupon->id)->whereColumn('used', '<', 'uses')->increment('used')) {
++                throw new Refused(409, 'This coupon is used up');
++            }
++            if (! DB::table('coupon_redemptions')->insertOrIgnore(['coupon_id' => $coupon->id, 'account_id' => $account->id, 'created_at' => now()])) {
++                throw new Refused(409, 'This customer has had this coupon already');
++            }
++            $this->wallet->give($account->name, $coupon->cents, "coupon {$coupon->code}");
++        });
++    }
++}
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 17:57:09.740438717 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 17:57:45.635015939 +0000
+@@ -3,6 +3,7 @@
+ namespace App\Http\Controllers;
+ 
+ use App\Models\Account;
++use App\Models\Coupon;
+ use App\Models\Entry;
+ use App\Models\Purchase;
+ use App\Services\WalletService;
+@@ -21,6 +22,8 @@
+         DB::transaction(function () use ($request) {
+             DB::table('request_keys')->delete();
+             Purchase::query()->delete();
++            DB::table('coupon_redemptions')->delete();
++            Coupon::query()->delete();
+             Entry::query()->delete();
+             Account::query()->delete();
+             foreach ($request->json('accounts') as $name => $cents) {
+diff -ruN a/app/Models/Coupon.php b/app/Models/Coupon.php
+--- a/app/Models/Coupon.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/Coupon.php	2026-12-22 17:57:38.319898305 +0000
+@@ -0,0 +1,14 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++class Coupon extends Model
++{
++    const UPDATED_AT = null;
++
++    protected $guarded = [];
++
++    protected $casts = ['cents' => 'integer', 'uses' => 'integer', 'used' => 'integer'];
++}
+diff -ruN a/database/migrations/2026_12_22_090000_create_coupon_tables.php b/database/migrations/2026_12_22_090000_create_coupon_tables.php
+--- a/database/migrations/2026_12_22_090000_create_coupon_tables.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_090000_create_coupon_tables.php	2026-12-22 17:57:37.388883333 +0000
+@@ -0,0 +1,28 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('coupons', function (Blueprint $table) {
++            $table->id();
++            $table->string('code', 100)->unique();
++            $table->bigInteger('cents');
++            $table->bigInteger('uses');
++            $table->bigInteger('used')->default(0);
++            $table->timestamp('created_at')->nullable();
++        });
++
++        Schema::create('coupon_redemptions', function (Blueprint $table) {
++            $table->id();
++            $table->unsignedBigInteger('coupon_id');
++            $table->unsignedBigInteger('account_id');
++            $table->timestamp('created_at')->nullable();
++            $table->unique(['coupon_id', 'account_id']);
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 17:57:09.739438701 +0000
++++ b/routes/api.php	2026-12-22 17:57:44.148992042 +0000
+@@ -1,5 +1,6 @@
+ <?php
+ 
++use App\Http\Controllers\CouponController;
+ use App\Http\Controllers\PurchaseController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+@@ -12,3 +13,5 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/coupons', [CouponController::class, 'store']);
++Route::post('/coupons/redeem', [CouponController::class, 'redeem']);

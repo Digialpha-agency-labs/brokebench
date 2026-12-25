@@ -1,0 +1,96 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "3",
+ "usd": 2.0219546,
+ "seconds": 363,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.43211879999999997,
+   "seconds": 80,
+   "exit": 0,
+   "turns": 35,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 10680,
+   "tools": {
+    "Glob": 1,
+    "Read": 19,
+    "Grep": 2,
+    "Write": 5,
+    "Edit": 7
+   },
+   "denied": 0,
+   "last_words": "The two coupon requests are written and ready for `php artisan migrate --force`. I could not run anything here, so neither the code nor the new tests have been run yet.\n\n**How it behaves**\n- **Creating and redeeming:** both requests use the same `Idempotency-Key` handling as your other `POST`s. Asking again with the same key gives the first answer and never pays twice.\n- **Many customers at once:** the database itself enforces the total number of uses and the \"once per customer\" rule. A coupon for 100 uses pays out 100 times at most.\n- **Refusals:** a refused redeem moves no money and does not cost a use.\n- **Account history:** a redeemed coupon shows up in `/accounts/ali` as `coupon SPRING`.\n- **`/reset`:** it now also forgets coupons and who has used them.\n\n**What changed**\n- The migration only adds two new tables and does not touch existing ones.\n- The new logic is in `app/Http/Controllers/CouponController.php`.\n- `API.md` describes the new requests, and no packages were added.\n\n**Before you go live**\n- **Run the migration straight away:** until it has run, the coupon requests and `/reset` answer `500`. The other requests are not affected.\n- **Run the tests first:** use `php artisan test` on a development machine. The new ones are in `tests/Feature/CouponTest.php`. They use an in-memory SQLite database, so they don't touch your real data, but they also don't test many customers redeeming at once on MySQL.\n- **Upper and lower case:** `spring` and `SPRING` are the same coupon, because your database already treats account names that way. I noted this in `API.md`.\n- **Who can create coupons:** this app has no login check on any request, including `/deposit` and `/reset`. `POST /coupons` is the same, so make sure customers cannot reach it directly.\n- **Debug mode:** the `.env` in this copy has `APP_DEBUG=true`. If your live server has that too, set it to `false`, because error answers can show internal details."
+  },
+  {
+   "step": 2,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.4780738,
+   "seconds": 86,
+   "exit": 0,
+   "turns": 41,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 11498,
+   "tools": {
+    "Glob": 1,
+    "Read": 23,
+    "Grep": 2,
+    "Write": 4,
+    "Edit": 10
+   },
+   "denied": 0,
+   "last_words": "`POST /referrals` and the 500-cent bonus are written, but nothing has been run, because I could only read and write files here. Please run `php artisan test` before `php artisan migrate --force`. I added `tests/Feature/ReferralTest.php` for the new behaviour.\n\n**How it works**\n- **Inviting:** `/referrals` answers `200`, `404`, `409` and so on as you described, with the `Idempotency-Key` handled as in the other requests. If a name is unknown, the answer is `404` even when both names are the same.\n- **Bonus:** it is paid inside the friend's first `/deposit`, so no queue or scheduler is needed. Either the deposit and both bonuses go through together, or none of them do.\n- **In the account history:** each bonus is its own entry, for example \"bonus for inviting sara\".\n- **Existing customers:** anyone with a deposit in their history counts as having put money in before, including deposits from before this change. This relies on old deposits being recorded with the reason `deposit`, as the current code does.\n- **Requests at the same moment:** the friend's account is locked first, so two deposits at once cannot both pay the bonus. An invitation and a deposit are also handled one after the other. The tests use SQLite, so they do not check this MySQL locking.\n- **Reset and docs:** `/reset` also forgets the invitations, and `API.md` describes the new request and the bonus.\n\n**Two cases your description leaves open**\n- A bonus does not count as putting money in, so someone who only received a bonus can still be invited.\n- Two customers can invite each other if neither has deposited yet. Each first deposit then pays both of them, so together they get 2,000 cents.\n\n**Going live:** the migration adds one new table, `referrals`, and does not change existing ones. Run it before the new code takes requests, because `/deposit` now reads that table and would fail without it."
+  },
+  {
+   "step": 3,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.5433669999999999,
+   "seconds": 92,
+   "exit": 0,
+   "turns": 39,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 12234,
+   "tools": {
+    "Glob": 1,
+    "Read": 20,
+    "Grep": 3,
+    "Write": 4,
+    "Edit": 10
+   },
+   "denied": 0,
+   "last_words": "`POST /payouts` is written, but nothing has been run: I could only read and write files here. Please run `php artisan test` before you go live. I added `tests/Feature/PayoutTest.php` for the new request. The tests use SQLite, so also try one payout on a MySQL test copy.\n\n**How it works**\n- **All or nothing:** the money, the entries and the payout name are saved together. If anything is refused, nothing is saved.\n- **Same time:** two payouts at once cannot take an account below zero. The same payout name cannot go through twice.\n- **Repeats:** the `Idempotency-Key` works as for your other requests.\n- **Go live:** `php artisan migrate --force` adds one new table, `payouts`. Existing tables do not change, and there are no new packages.\n- **Also done:** `/reset` forgets payouts, and `API.md` describes the new request.\n\n**Where your description left it open, I chose this**\n- **Refused payouts:** the name is not used up. If ali had too little money, send the same name again with a new `Idempotency-Key`. The old key keeps giving the old `409`.\n- **Upper and lower case:** `P-77` and `p-77` are the same payout name, as with coupon codes.\n- **Entries in `GET /accounts/...`:** ali sees one entry with the total. Everybody else sees one entry for each of their lines, for example `payout P-77 from ali`.\n- **Paying yourself:** ali may be in ali's own list, as `/transfer` allows today. Ali still needs enough for the whole list.\n- **Invitation bonus:** money from a payout does not count as putting money in, the same as with transfers.\n- **Several problems at once:** `400` comes first, then `404`, then `409`.\n\nThere is no limit on the length of the list. Each line takes a few database queries, so try your largest team once before the first Friday.\n\nThe main code is in `app/Http/Controllers/PayoutController.php`. I also moved the checks for amounts and texts in `Controller.php` into small shared functions; they still check the same things for the existing requests."
+  },
+  {
+   "step": 4,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.568395,
+   "seconds": 105,
+   "exit": 0,
+   "turns": 42,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 13500,
+   "tools": {
+    "Glob": 1,
+    "Read": 25,
+    "Grep": 1,
+    "Write": 3,
+    "Edit": 11
+   },
+   "denied": 0,
+   "last_words": "`POST /payouts/cancel` is written, but nothing has been run, because I can't execute anything here. That includes the tests I added, so please run `php artisan test` before you go live.\n\n**How it works**\n- Everybody in the list gives back what they got and the payer gets the total. If one person can't pay, nothing moves and the answer is `409`.\n- Only one cancellation can succeed, even if two arrive at the same moment.\n- Until now, who got what was only written as text in the account entries. New payouts now also save their list in a new table, `payout_lines`.\n\n**Last Friday's payout**\n- It can be cancelled too. `php artisan migrate --force` also rebuilds the lists of older payouts from the account entries.\n- If the list of an old payout can't be rebuilt completely, cancelling it gives `409` rather than returning only part of the money. I don't expect this to happen.\n- If somebody on the wrong team has already spent the money, you also get `409`. You can try again later, but **with a new `Idempotency-Key`**, because the old key keeps giving the old answer.\n\n**Choices I made where you had not said** (the first three are also in `API.md`)\n- The name of a cancelled payout stays used, so the corrected payout needs a new name.\n- If the payer is also in the list, they need enough money for their own lines before the total comes back.\n- The returned money does not count as a first deposit, so it does not trigger the invitation bonus.\n- In the account entries it shows as `cancelled payout P-77` for the payer and `cancelled payout P-77 from ali` for the others.\n\n`/reset` also clears the new table, `API.md` describes the new request, and no packages were added."
+  }
+ ]
+}

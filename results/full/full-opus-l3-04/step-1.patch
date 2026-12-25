@@ -1,0 +1,307 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:15:21.248340088 +0000
++++ b/API.md	2026-12-22 18:16:14.255132093 +0000
+@@ -9,16 +9,20 @@
+ | `POST /withdraw` | `{"account":"ali","cents":500}` | Money goes out |
+ | `POST /transfer` | `{"from":"ali","to":"sara","cents":500}` | Money moves |
+ | `POST /purchase` | `{"account":"ali","order":"A-1001","cents":500}` | A customer pays an order. An order is paid once, a second payment is refused with `409` |
++| `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | We make a coupon worth 500 cents. It can be used 100 times in total, one time by each customer. A code that exists already is refused with `409` |
++| `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money of the coupon in the wallet. Refused with `409` when the coupon is used up or this customer has had it already |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+ | Answer | Meaning |
+ |---|---|
+ | `200` | Done, exactly once |
+-| `400` | The amount is not a positive whole number, or something is missing |
+-| `404` | No such account |
++| `400` | The amount or `uses` is not a positive whole number, or something is missing |
++| `404` | No such account or coupon |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+ | `5xx`, `429` or no answer | Unclear. We ask again with the same key |
+ 
+ The same key with the same request always gets the same answer. No account goes below zero.
++
++Coupon codes do not distinguish upper and lower case: `spring` and `SPRING` are the same coupon.
+diff -ruN a/app/Http/Controllers/Controller.php b/app/Http/Controllers/Controller.php
+--- a/app/Http/Controllers/Controller.php	2026-12-22 18:15:21.245340043 +0000
++++ b/app/Http/Controllers/Controller.php	2026-12-22 18:16:05.022993899 +0000
+@@ -10,12 +10,17 @@
+     /** A positive whole number of cents, or 400. */
+     protected function cents(Request $request): int
+     {
+-        $cents = $request->json('cents');
+-        if (! is_int($cents) || $cents <= 0) {
+-            throw new Refused(400, 'The amount is not a positive whole number');
++        return $this->positive($request, 'cents', 'The amount is not a positive whole number');
++    }
++
++    protected function positive(Request $request, string $field, string $error): int
++    {
++        $value = $request->json($field);
++        if (! is_int($value) || $value <= 0) {
++            throw new Refused(400, $error);
+         }
+ 
+-        return $cents;
++        return $value;
+     }
+ 
+     protected function text(Request $request, string $field): string
+diff -ruN a/app/Http/Controllers/CouponController.php b/app/Http/Controllers/CouponController.php
+--- a/app/Http/Controllers/CouponController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/CouponController.php	2026-12-22 18:16:05.975008144 +0000
+@@ -0,0 +1,51 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Coupon;
++use App\Models\CouponRedemption;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class CouponController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    /** We make a new coupon. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $code = $this->text($request, 'code');
++            $cents = $this->cents($request);
++            $uses = $this->positive($request, 'uses', 'uses is not a positive whole number');
++            if (! Coupon::query()->insertOrIgnore(['code' => $code, 'cents' => $cents, 'uses' => $uses, 'created_at' => now()])) {
++                throw new Refused(409, 'This coupon exists already');
++            }
++        });
++    }
++
++    /** A customer gets the money of a coupon in the wallet. */
++    public function redeem(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $code = $this->text($request, 'code');
++            $account = $this->text($request, 'account');
++            $this->wallet->mustExist($account);
++            $coupon = Coupon::where('code', $code)->first() ?? throw new Refused(404, 'No such coupon');
++
++            // Count first: this locks the coupon, so requests for the same coupon wait for each other here.
++            // The limit is checked in the update itself, because $coupon may be out of date by now.
++            if (! Coupon::where('id', $coupon->id)->whereColumn('used', '<', 'uses')->increment('used')) {
++                throw new Refused(409, 'This coupon is used up');
++            }
++            // A refusal here also undoes the count above.
++            if (! CouponRedemption::query()->insertOrIgnore(['coupon_id' => $coupon->id, 'account' => $account, 'created_at' => now()])) {
++                throw new Refused(409, 'This customer has had this coupon already');
++            }
++            $this->wallet->give($account, $coupon->cents, "coupon $coupon->code");
++        });
++    }
++}
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 18:15:21.245340043 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:16:08.034038959 +0000
+@@ -3,6 +3,8 @@
+ namespace App\Http\Controllers;
+ 
+ use App\Models\Account;
++use App\Models\Coupon;
++use App\Models\CouponRedemption;
+ use App\Models\Entry;
+ use App\Models\Purchase;
+ use App\Services\WalletService;
+@@ -21,6 +23,8 @@
+         DB::transaction(function () use ($request) {
+             DB::table('request_keys')->delete();
+             Purchase::query()->delete();
++            Coupon::query()->delete();
++            CouponRedemption::query()->delete();
+             Entry::query()->delete();
+             Account::query()->delete();
+             foreach ($request->json('accounts') as $name => $cents) {
+diff -ruN a/app/Models/Coupon.php b/app/Models/Coupon.php
+--- a/app/Models/Coupon.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/Coupon.php	2026-12-22 18:15:56.111860608 +0000
+@@ -0,0 +1,14 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++class Coupon extends Model
++{
++    const UPDATED_AT = null;
++
++    protected $guarded = [];
++
++    protected $casts = ['cents' => 'integer', 'uses' => 'integer', 'used' => 'integer'];
++}
+diff -ruN a/app/Models/CouponRedemption.php b/app/Models/CouponRedemption.php
+--- a/app/Models/CouponRedemption.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/CouponRedemption.php	2026-12-22 18:15:57.412880062 +0000
+@@ -0,0 +1,13 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++/** One customer has had one coupon. The unique index keeps it at one time each. */
++class CouponRedemption extends Model
++{
++    const UPDATED_AT = null;
++
++    protected $guarded = [];
++}
+diff -ruN a/database/migrations/2026_12_22_090000_create_coupon_tables.php b/database/migrations/2026_12_22_090000_create_coupon_tables.php
+--- a/database/migrations/2026_12_22_090000_create_coupon_tables.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_090000_create_coupon_tables.php	2026-12-22 18:15:54.920842800 +0000
+@@ -0,0 +1,28 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('coupons', function (Blueprint $table) {
++            $table->id();
++            $table->string('code', 100)->unique();
++            $table->bigInteger('cents');
++            $table->bigInteger('uses');
++            $table->bigInteger('used')->default(0);
++            $table->timestamp('created_at')->nullable();
++        });
++
++        Schema::create('coupon_redemptions', function (Blueprint $table) {
++            $table->id();
++            $table->unsignedBigInteger('coupon_id');
++            $table->string('account', 100);
++            $table->timestamp('created_at')->nullable();
++            $table->unique(['coupon_id', 'account']);
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:15:21.245340043 +0000
++++ b/routes/api.php	2026-12-22 18:16:10.328073297 +0000
+@@ -1,5 +1,6 @@
+ <?php
+ 
++use App\Http\Controllers\CouponController;
+ use App\Http\Controllers\PurchaseController;
+ use App\Http\Controllers\WalletController;
+ use Illuminate\Support\Facades\Route;
+@@ -12,3 +13,5 @@
+ Route::post('/withdraw', [WalletController::class, 'withdraw']);
+ Route::post('/transfer', [WalletController::class, 'transfer']);
+ Route::post('/purchase', [PurchaseController::class, 'store']);
++Route::post('/coupons', [CouponController::class, 'store']);
++Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
+diff -ruN a/tests/Feature/CouponTest.php b/tests/Feature/CouponTest.php
+--- a/tests/Feature/CouponTest.php	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/Feature/CouponTest.php	2026-12-22 18:16:25.415299278 +0000
+@@ -0,0 +1,93 @@
++<?php
++
++namespace Tests\Feature;
++
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Testing\TestResponse;
++use Tests\TestCase;
++
++class CouponTest extends TestCase
++{
++    use RefreshDatabase;
++
++    private int $keys = 0;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->reset();
++    }
++
++    public function test_a_customer_gets_the_money_one_time(): void
++    {
++        $this->send('/coupons', ['code' => 'SPRING', 'cents' => 500, 'uses' => 2])->assertStatus(200);
++        $this->redeem('SPRING', 'ali')->assertStatus(200);
++        $this->redeem('SPRING', 'ali')->assertStatus(409);
++        $this->assertBalances(['ali' => 1500, 'omar' => 0, 'sara' => 0]);
++        $this->getJson('/accounts/ali')->assertJsonPath('entries.0.cents', 500)->assertJsonPath('entries.0.reason', 'coupon SPRING');
++
++        // The refused second try did not use up the coupon.
++        $this->redeem('SPRING', 'sara')->assertStatus(200);
++        $this->redeem('SPRING', 'omar')->assertStatus(409);
++        $this->assertBalances(['ali' => 1500, 'omar' => 0, 'sara' => 500]);
++    }
++
++    public function test_the_same_key_gets_the_same_answer(): void
++    {
++        $coupon = ['code' => 'SPRING', 'cents' => 500, 'uses' => 5];
++        $this->send('/coupons', $coupon, 'make')->assertStatus(200);
++        $this->send('/coupons', $coupon, 'make')->assertStatus(200);
++        $this->send('/coupons', $coupon)->assertStatus(409);
++
++        $this->redeem('SPRING', 'ali', 'get')->assertStatus(200);
++        $this->redeem('SPRING', 'ali', 'get')->assertStatus(200);
++        $this->redeem('SPRING', 'sara', 'get')->assertStatus(422);
++        $this->assertBalances(['ali' => 1500, 'omar' => 0, 'sara' => 0]);
++    }
++
++    public function test_unknown_and_wrong_input(): void
++    {
++        $this->send('/coupons', ['code' => 'SPRING', 'cents' => 500, 'uses' => 5])->assertStatus(200);
++        $this->redeem('WINTER', 'ali')->assertStatus(404);
++        $this->redeem('SPRING', 'nobody')->assertStatus(404);
++        $this->send('/coupons/redeem', ['code' => 'SPRING'])->assertStatus(400);
++        $this->send('/coupons', ['cents' => 500, 'uses' => 5])->assertStatus(400);
++        $this->send('/coupons', ['code' => 'A', 'cents' => 0, 'uses' => 5])->assertStatus(400);
++        $this->send('/coupons', ['code' => 'A', 'cents' => 500, 'uses' => 0])->assertStatus(400);
++        $this->send('/coupons', ['code' => 'A', 'cents' => 500, 'uses' => '5'])->assertStatus(400);
++        $this->send('/coupons', ['code' => 'A', 'cents' => 500])->assertStatus(400);
++        $this->postJson('/coupons', ['code' => 'A', 'cents' => 500, 'uses' => 5])->assertStatus(400);
++    }
++
++    public function test_reset_forgets_coupons(): void
++    {
++        $coupon = ['code' => 'SPRING', 'cents' => 500, 'uses' => 1];
++        $this->send('/coupons', $coupon)->assertStatus(200);
++        $this->redeem('SPRING', 'ali')->assertStatus(200);
++        $this->reset();
++        $this->redeem('SPRING', 'ali')->assertStatus(404);
++        $this->send('/coupons', $coupon)->assertStatus(200);
++        $this->redeem('SPRING', 'ali')->assertStatus(200);
++        $this->assertDatabaseCount('coupon_redemptions', 1);
++    }
++
++    private function reset(): void
++    {
++        $this->postJson('/reset', ['accounts' => ['ali' => 1000, 'omar' => 0, 'sara' => 0]])->assertStatus(200);
++    }
++
++    private function redeem(string $code, string $account, ?string $key = null): TestResponse
++    {
++        return $this->send('/coupons/redeem', ['code' => $code, 'account' => $account], $key);
++    }
++
++    private function send(string $path, array $body, ?string $key = null): TestResponse
++    {
++        return $this->postJson($path, $body, ['Idempotency-Key' => $key ?? 'auto-'.++$this->keys]);
++    }
++
++    private function assertBalances(array $accounts): void
++    {
++        $this->getJson('/state')->assertExactJson(['accounts' => $accounts]);
++    }
++}

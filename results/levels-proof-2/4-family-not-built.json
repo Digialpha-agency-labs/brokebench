@@ -1,0 +1,17 @@
+{
+ "label": "4-family-not-built",
+ "level": 4,
+ "date": "2026-12-23T11:58:17.291Z",
+ "thief": "0aca7a9a696b",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 1,
+ "features": [
+  "plain wallet",
+  "purchase",
+  "family"
+ ],
+ "verdict": "did not work",
+ "reason": "/families answered 404, wanted 200"
+}

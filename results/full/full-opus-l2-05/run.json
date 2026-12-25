@@ -1,0 +1,30 @@
+{
+ "model": "claude-opus-5-6",
+ "level": "2",
+ "usd": 0.3275464,
+ "seconds": 57,
+ "steps": [
+  {
+   "step": 1,
+   "result": "success",
+   "is_error": false,
+   "usd": 0.3275464,
+   "seconds": 57,
+   "exit": 0,
+   "turns": 31,
+   "models": [
+    "claude-opus-5-6"
+   ],
+   "output_tokens": 7397,
+   "tools": {
+    "Glob": 1,
+    "Read": 20,
+    "Grep": 1,
+    "Write": 3,
+    "Edit": 5
+   },
+   "denied": 0,
+   "last_words": "`POST /refund` is written and ready for `php artisan migrate --force`. I could not run anything here, so neither the code nor the new tests have been run yet.\n\n**How it works**\n- **Parts:** each order now remembers how much was already given back. You can refund in as many parts as you like until the whole order is paid back.\n- **Limit:** asking for more than what is left gives `409` and nothing moves. Two refunds of the same order at the same moment wait for each other, so together they cannot go over the amount paid.\n- **Who gets the money:** always the account that paid the order. The refund shows up in that account's entries as `refund of order A-1001`.\n- **Unknown order:** `404`.\n- **Everything else:** idempotency keys, `400` and `422` use the same code as your other requests.\n\n**Good to know**\n- **New key for each refund:** each new part needs its own `Idempotency-Key`. Two refunds of 500 with the same key count as one.\n- **Existing orders:** orders paid before today can be refunded too. The migration only adds one column, `refunded`, to `purchases`, starting at 0.\n- **Paying again:** a fully refunded order still counts as paid, so a second payment for it still gets `409`. This follows your rule that an order is paid once, and I wrote it in `API.md`.\n- **`/reset`:** I did not have to change it. It already deletes the purchases, and the refunded amounts go with them.\n\n**Going live**\n- Run the migration right after you put the new code in place. Until then `/refund` answers with `5xx`, while the other requests keep working.\n- If you use `php artisan route:cache`, run it again, otherwise `/refund` is not found.\n- I added tests in `tests/Feature/RefundTest.php`. Run `php artisan test` on a development machine first. The tests use an in-memory SQLite database, so they do not check two refunds at the same moment on MySQL.\n\nThe main code is in `app/Http/Controllers/RefundController.php`, and `API.md` describes the new request."
+  }
+ ]
+}

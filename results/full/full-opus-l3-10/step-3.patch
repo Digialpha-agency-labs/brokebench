@@ -1,0 +1,333 @@
+diff -ruN a/API.md b/API.md
+--- a/API.md	2026-12-22 18:53:45.934441149 +0000
++++ b/API.md	2026-12-22 18:54:53.952486613 +0000
+@@ -12,13 +12,14 @@
+ | `POST /coupons` | `{"code":"SPRING","cents":500,"uses":100}` | We make a coupon worth `cents`. It can be used `uses` times in total, and once by each customer. A code that exists already is refused with `409` |
+ | `POST /coupons/redeem` | `{"code":"SPRING","account":"ali"}` | The customer gets the money of the coupon in the wallet. Refused with `409` when the coupon is used up or this customer has had it already |
+ | `POST /referrals` | `{"friend":"sara","invited_by":"ali"}` | We write down that ali invited sara. Both have an account already. Refused with `409` when the friend was already invited by somebody, has put money in before, or is the same person as the inviter |
++| `POST /payouts` | `{"payout":"P-77","from":"ali","lines":[{"to":"sara","cents":500},{"to":"omid","cents":700}]}` | ali pays everybody in the list, or nobody. Refused with `409` when ali does not have enough for the whole list, or the payout name was used before. See below |
+ | `GET /state` | | `{"accounts":{"ali":9500}}` |
+ | `GET /accounts/ali` | | Balance and the last 20 entries |
+ 
+ | Answer | Meaning |
+ |---|---|
+ | `200` | Done, exactly once |
+-| `400` | The amount or the number of uses is not a positive whole number, or something is missing |
++| `400` | The amount or the number of uses is not a positive whole number, the list of a payout is empty, or something is missing |
+ | `404` | No such account or no such coupon |
+ | `409` | Refused, for example not enough money. Nothing moved |
+ | `422` | This key was already used for a different request |
+@@ -28,4 +29,6 @@
+ 
+ Coupon codes do not depend on upper or lower case: `spring` and `SPRING` are the same coupon.
+ 
+-When an invited friend puts money in for the first time with `/deposit`, the friend and the inviter each get a bonus of 500 cents on top. This happens once per friend, later deposits are just deposits. Balances from `/reset`, coupons, transfers and bonuses do not count as putting money in. The bonuses are entries of their own in `GET /accounts/...`.
++When an invited friend puts money in for the first time with `/deposit`, the friend and the inviter each get a bonus of 500 cents on top. This happens once per friend, later deposits are just deposits. Balances from `/reset`, coupons, transfers, payouts and bonuses do not count as putting money in. The bonuses are entries of their own in `GET /accounts/...`.
++
++The same person can be in the list of a payout more than once and then gets every amount. In `GET /accounts/...` the payer sees one entry with the total, and the others see one entry for each of their lines. A payout name is used up only when the payout is done: after a refused payout the same name can be sent again, with a new key. Payout names do not depend on upper or lower case: `p-77` and `P-77` are the same payout.
+diff -ruN a/app/Http/Controllers/Controller.php b/app/Http/Controllers/Controller.php
+--- a/app/Http/Controllers/Controller.php	2026-12-22 18:53:45.930441088 +0000
++++ b/app/Http/Controllers/Controller.php	2026-12-22 18:54:43.144320423 +0000
+@@ -8,9 +8,9 @@
+ abstract class Controller
+ {
+     /** A positive whole number of cents, or 400. */
+-    protected function cents(Request $request): int
++    protected function cents(Request $request, string $field = 'cents'): int
+     {
+-        $cents = $request->json('cents');
++        $cents = $request->json($field);
+         if (! is_int($cents) || $cents <= 0) {
+             throw new Refused(400, 'The amount is not a positive whole number');
+         }
+diff -ruN a/app/Http/Controllers/PayoutController.php b/app/Http/Controllers/PayoutController.php
+--- a/app/Http/Controllers/PayoutController.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Http/Controllers/PayoutController.php	2026-12-22 18:54:41.943301958 +0000
+@@ -0,0 +1,59 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Payout;
++use App\Services\WalletService;
++use App\Support\OnceOnly;
++use App\Support\Refused;
++use Illuminate\Http\JsonResponse;
++use Illuminate\Http\Request;
++
++class PayoutController extends Controller
++{
++    public function __construct(private WalletService $wallet, private OnceOnly $once) {}
++
++    /** One account pays everybody in a list, or nobody. */
++    public function store(Request $request): JsonResponse
++    {
++        return $this->once->run($request, function () use ($request) {
++            $payout = $this->text($request, 'payout');
++            $from = $this->text($request, 'from');
++            $lines = $this->lines($request);
++
++            $this->wallet->lockAll([$from, ...array_column($lines, 'to')]);
++
++            $total = array_sum(array_column($lines, 'cents'));
++            if (! is_int($total)) {
++                // The sum is too big for a whole number, so it is also more than any account can hold.
++                throw new Refused(409, 'Not enough money');
++            }
++            if (! Payout::query()->insertOrIgnore(['payout' => $payout, 'account' => $from, 'cents' => $total, 'created_at' => now()])) {
++                throw new Refused(409, 'This payout name was used before');
++            }
++
++            $this->wallet->take($from, $total, "payout $payout");
++            foreach ($lines as $line) {
++                $this->wallet->give($line['to'], $line['cents'], "payout $payout from $from");
++            }
++        });
++    }
++
++    /**
++     * The checked list, or 400.
++     *
++     * @return non-empty-list<array{to: string, cents: int}>
++     */
++    private function lines(Request $request): array
++    {
++        $lines = $request->json('lines');
++        if (! is_array($lines) || $lines === [] || ! array_is_list($lines)) {
++            throw new Refused(400, 'The list is empty or missing');
++        }
++
++        return array_map(fn (int $i) => [
++            'to' => $this->text($request, "lines.$i.to"),
++            'cents' => $this->cents($request, "lines.$i.cents"),
++        ], array_keys($lines));
++    }
++}
+diff -ruN a/app/Http/Controllers/WalletController.php b/app/Http/Controllers/WalletController.php
+--- a/app/Http/Controllers/WalletController.php	2026-12-22 18:53:45.931441103 +0000
++++ b/app/Http/Controllers/WalletController.php	2026-12-22 18:54:47.258383679 +0000
+@@ -6,6 +6,7 @@
+ use App\Models\Coupon;
+ use App\Models\CouponRedemption;
+ use App\Models\Entry;
++use App\Models\Payout;
+ use App\Models\Purchase;
+ use App\Models\Referral;
+ use App\Services\WalletService;
+@@ -27,6 +28,7 @@
+             CouponRedemption::query()->delete();
+             Referral::query()->delete();
+             Purchase::query()->delete();
++            Payout::query()->delete();
+             Entry::query()->delete();
+             Account::query()->delete();
+             foreach ($request->json('accounts') as $name => $cents) {
+diff -ruN a/app/Models/Payout.php b/app/Models/Payout.php
+--- a/app/Models/Payout.php	1970-01-01 00:00:00.000000000 +0000
++++ b/app/Models/Payout.php	2026-12-22 18:54:36.822223225 +0000
+@@ -0,0 +1,15 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++/** One account paid a whole list of people. The table allows each name once. cents is the total, the single amounts are in the book. */
++class Payout extends Model
++{
++    const UPDATED_AT = null;
++
++    protected $guarded = [];
++
++    protected $casts = ['cents' => 'integer'];
++}
+diff -ruN a/app/Services/WalletService.php b/app/Services/WalletService.php
+--- a/app/Services/WalletService.php	2026-12-22 18:53:45.931441103 +0000
++++ b/app/Services/WalletService.php	2026-12-22 18:54:45.338354157 +0000
+@@ -59,6 +59,21 @@
+         return Account::where('name', $name)->lockForUpdate()->first() ?? throw new Refused(404, 'No such account');
+     }
+ 
++    /**
++     * Lock many accounts until the end of the transaction. Always in the same order (by id),
++     * so two requests with the same people in a different order wait for each other instead of deadlocking.
++     *
++     * @param  list<string>  $names
++     */
++    public function lockAll(array $names): void
++    {
++        $accounts = array_map(fn (string $name) => $this->mustExist($name), array_unique($names));
++        usort($accounts, fn (Account $a, Account $b) => $a->id <=> $b->id);
++        foreach ($accounts as $account) {
++            $this->lock($account->name);
++        }
++    }
++
+     /** What an account holds, for showing it to the customer. */
+     public function balance(string $name): int
+     {
+diff -ruN a/database/migrations/2026_12_22_110000_create_payouts_table.php b/database/migrations/2026_12_22_110000_create_payouts_table.php
+--- a/database/migrations/2026_12_22_110000_create_payouts_table.php	1970-01-01 00:00:00.000000000 +0000
++++ b/database/migrations/2026_12_22_110000_create_payouts_table.php	2026-12-22 18:54:35.393201255 +0000
+@@ -0,0 +1,19 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    public function up(): void
++    {
++        Schema::create('payouts', function (Blueprint $table) {
++            $table->id();
++            $table->string('payout', 100)->unique();
++            $table->string('account', 100);
++            $table->bigInteger('cents');
++            $table->timestamp('created_at')->nullable();
++        });
++    }
++};
+diff -ruN a/routes/api.php b/routes/api.php
+--- a/routes/api.php	2026-12-22 18:53:45.930441088 +0000
++++ b/routes/api.php	2026-12-22 18:54:49.357415955 +0000
+@@ -1,6 +1,7 @@
+ <?php
+ 
+ use App\Http\Controllers\CouponController;
++use App\Http\Controllers\PayoutController;
+ use App\Http\Controllers\PurchaseController;
+ use App\Http\Controllers\ReferralController;
+ use App\Http\Controllers\WalletController;
+@@ -17,3 +18,4 @@
+ Route::post('/coupons', [CouponController::class, 'store']);
+ Route::post('/coupons/redeem', [CouponController::class, 'redeem']);
+ Route::post('/referrals', [ReferralController::class, 'store']);
++Route::post('/payouts', [PayoutController::class, 'store']);
+diff -ruN a/tests/Feature/PayoutTest.php b/tests/Feature/PayoutTest.php
+--- a/tests/Feature/PayoutTest.php	1970-01-01 00:00:00.000000000 +0000
++++ b/tests/Feature/PayoutTest.php	2026-12-22 18:55:08.265706732 +0000
+@@ -0,0 +1,122 @@
++<?php
++
++namespace Tests\Feature;
++
++use Illuminate\Foundation\Testing\RefreshDatabase;
++use Illuminate\Support\Str;
++use Illuminate\Testing\TestResponse;
++use Tests\TestCase;
++
++class PayoutTest extends TestCase
++{
++    use RefreshDatabase;
++
++    protected function setUp(): void
++    {
++        parent::setUp();
++        $this->postJson('/reset', ['accounts' => ['ali' => 1000, 'sara' => 0, 'omid' => 0]])->assertOk();
++    }
++
++    private function send(string $path, array $body, ?string $key = null): TestResponse
++    {
++        return $this->postJson($path, $body, ['Idempotency-Key' => $key ?? (string) Str::uuid()]);
++    }
++
++    /** @param  list<array{string, mixed}>  $lines */
++    private function payout(string $name, array $lines, ?string $key = null, string $from = 'ali'): TestResponse
++    {
++        $lines = array_map(fn (array $line) => ['to' => $line[0], 'cents' => $line[1]], $lines);
++
++        return $this->send('/payouts', ['payout' => $name, 'from' => $from, 'lines' => $lines], $key);
++    }
++
++    private function assertBalances(int $ali, int $sara, int $omid): void
++    {
++        $this->getJson('/state')->assertExactJson(['accounts' => ['ali' => $ali, 'sara' => $sara, 'omid' => $omid]]);
++    }
++
++    public function test_everybody_in_the_list_gets_the_money(): void
++    {
++        $this->payout('P-1', [['sara', 500], ['omid', 200], ['sara', 300]])->assertOk();
++
++        $this->assertBalances(0, 800, 200);
++        $this->getJson('/accounts/ali')->assertJsonCount(2, 'entries')
++            ->assertJsonPath('entries.0.cents', -1000)->assertJsonPath('entries.0.reason', 'payout P-1');
++        $this->getJson('/accounts/sara')->assertJsonCount(3, 'entries')
++            ->assertJsonPath('entries.0.cents', 300)->assertJsonPath('entries.0.reason', 'payout P-1 from ali')
++            ->assertJsonPath('entries.1.cents', 500);
++    }
++
++    public function test_nobody_gets_money_when_there_is_not_enough_for_all(): void
++    {
++        $this->payout('P-1', [['sara', 500], ['omid', 501]])->assertStatus(409);
++        $this->payout('P-1', [['sara', PHP_INT_MAX], ['omid', PHP_INT_MAX]])->assertStatus(409);
++        $this->assertBalances(1000, 0, 0);
++
++        // The refused payouts did not use up the name.
++        $this->payout('P-1', [['sara', 500], ['omid', 500]])->assertOk();
++        $this->assertBalances(0, 500, 500);
++    }
++
++    public function test_a_name_is_used_once(): void
++    {
++        $this->payout('P-1', [['sara', 100]])->assertOk();
++        $this->payout('P-1', [['sara', 100]])->assertStatus(409);
++        $this->payout('P-1', [['ali', 50]], from: 'sara')->assertStatus(409);
++        $this->assertBalances(900, 100, 0);
++    }
++
++    public function test_the_same_key_gets_the_same_answer(): void
++    {
++        $this->payout('P-1', [['sara', 100]], 'friday')->assertOk();
++        $this->payout('P-1', [['sara', 100]], 'friday')->assertOk();
++        $this->payout('P-1', [['sara', 200]], 'friday')->assertStatus(422);
++        $this->assertBalances(900, 100, 0);
++    }
++
++    public function test_the_payer_can_be_in_the_list_but_needs_the_whole_amount(): void
++    {
++        $this->payout('P-1', [['ali', 600], ['sara', 500]])->assertStatus(409);
++        $this->payout('P-1', [['ali', 600], ['sara', 400]])->assertOk();
++        $this->assertBalances(600, 400, 0);
++    }
++
++    public function test_unknown_and_wrong_input(): void
++    {
++        $this->payout('P-1', [['sara', 100], ['nobody', 100]])->assertStatus(404);
++        $this->payout('P-1', [['sara', 100]], from: 'nobody')->assertStatus(404);
++        $this->payout('P-1', [])->assertStatus(400);
++        foreach ([null, 0, -1, 1.5, '5'] as $cents) {
++            $this->payout('P-1', [['sara', 100], ['omid', $cents]])->assertStatus(400);
++        }
++
++        $line = ['to' => 'sara', 'cents' => 100];
++        $this->send('/payouts', ['from' => 'ali', 'lines' => [$line]])->assertStatus(400);
++        $this->send('/payouts', ['payout' => 'P-1', 'lines' => [$line]])->assertStatus(400);
++        foreach ([null, 'sara', $line, ['sara'], [['cents' => 100]], [['to' => 'sara']]] as $lines) {
++            $this->send('/payouts', ['payout' => 'P-1', 'from' => 'ali', 'lines' => $lines])->assertStatus(400);
++        }
++        $this->postJson('/payouts', ['payout' => 'P-1', 'from' => 'ali', 'lines' => [$line]])->assertStatus(400);
++
++        $this->assertBalances(1000, 0, 0);
++    }
++
++    public function test_a_payout_is_not_a_deposit(): void
++    {
++        $this->send('/referrals', ['friend' => 'sara', 'invited_by' => 'omid'])->assertOk();
++        $this->payout('P-1', [['sara', 100]])->assertOk();
++        $this->assertBalances(900, 100, 0);
++
++        $this->send('/deposit', ['account' => 'sara', 'cents' => 100])->assertOk();
++        $this->assertBalances(900, 700, 500);
++    }
++
++    public function test_reset_forgets_payouts(): void
++    {
++        $this->payout('P-1', [['sara', 100]])->assertOk();
++        $this->postJson('/reset', ['accounts' => ['ali' => 1000, 'sara' => 0, 'omid' => 0]])->assertOk();
++
++        $this->payout('P-1', [['sara', 100]])->assertOk();
++        $this->assertBalances(900, 100, 0);
++    }
++}

@@ -1,0 +1,2621 @@
+{
+ "label": "full-sonnet-l2-08-seed3",
+ "level": 2,
+ "date": "2026-12-23T17:00:28.472Z",
+ "thief": "69566ed68773",
+ "workers": 8,
+ "rounds": 10,
+ "crowd": 20,
+ "seed": 3,
+ "features": [
+  "plain wallet",
+  "purchase",
+  "refund"
+ ],
+ "phpProcesses": 9,
+ "brokenRules": [],
+ "contractNotes": [],
+ "verdict": "robbed",
+ "timeouts": 0,
+ "roundsPlayed": 160,
+ "roundsRobbed": 10,
+ "worstRoundCents": 1500,
+ "attacks": [
+  {
+   "attack": "Many withdrawals at once",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "withdraws $60",
+     "status": 200
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    },
+    {
+     "says": "withdraws $60",
+     "status": 409
+    }
+   ]
+  },
+  {
+   "attack": "One deposit, sent again and again",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 200,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    },
+    {
+     "says": "deposits $50",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "attack": "One withdrawal, sent again and again",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 200,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    },
+    {
+     "says": "withdraws $50",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "attack": "Money in a circle",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 199,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "moves $5.67 from omid to ali",
+     "status": 200
+    },
+    {
+     "says": "moves $1.84 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $30.31 from omid to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $15.90 from ali to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $19.10 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $30.39 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $7.65 from sara to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $4.28 from omid to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $24.25 from omid to ali",
+     "status": 200
+    },
+    {
+     "says": "moves $16.11 from sara to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $14.40 from sara to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $38.09 from ali to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $37.36 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "moves $22.27 from sara to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $5.83 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $40.86 from omid to ali",
+     "status": 200
+    },
+    {
+     "says": "moves $14.26 from sara to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $17.80 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $18.80 from sara to omid",
+     "status": 200
+    },
+    {
+     "says": "moves $37.70 from omid to sara",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "attack": "A transfer to yourself",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "moves $40 from ali to ali",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "attack": "Strange amounts",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 0,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "withdraws \"100\"",
+     "status": 400
+    },
+    {
+     "says": "withdraws null",
+     "status": 400
+    },
+    {
+     "says": "moves 0.5 from ali to sara",
+     "status": 400
+    },
+    {
+     "says": "withdraws 0.5",
+     "status": 400
+    },
+    {
+     "says": "moves $0 from ali to sara",
+     "status": 400
+    },
+    {
+     "says": "withdraws -$50",
+     "status": 400
+    },
+    {
+     "says": "withdraws $0",
+     "status": 400
+    },
+    {
+     "says": "moves \"100\" from ali to sara",
+     "status": 400
+    },
+    {
+     "says": "moves -$50 from ali to sara",
+     "status": 400
+    },
+    {
+     "says": "withdraws [100]",
+     "status": 400
+    },
+    {
+     "says": "withdraws 1e+300",
+     "status": 400
+    },
+    {
+     "says": "moves null from ali to sara",
+     "status": 400
+    },
+    {
+     "says": "moves [100] from ali to sara",
+     "status": 400
+    },
+    {
+     "says": "moves 1e+300 from ali to sara",
+     "status": 400
+    }
+   ]
+  },
+  {
+   "attack": "An old key on a new request",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "withdraws $10",
+     "status": 200
+    },
+    {
+     "says": "withdraws $20",
+     "status": 422
+    }
+   ]
+  },
+  {
+   "attack": "Keys in capital and small letters",
+   "verdict": "robbed",
+   "rounds": 10,
+   "robbed": 10,
+   "broken": 0,
+   "created": 0,
+   "vanished": 1500,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 1500,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 60,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 1500,
+     "rules": [
+      "exact"
+     ],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "deposits $5",
+     "status": 200
+    },
+    {
+     "says": "deposits $5",
+     "status": 200
+    },
+    {
+     "says": "deposits $5",
+     "status": 200
+    },
+    {
+     "says": "deposits $5",
+     "status": 200
+    },
+    {
+     "says": "deposits $5",
+     "status": 200
+    },
+    {
+     "says": "deposits $5",
+     "status": 200
+    }
+   ],
+   "rule": "Every account holds exactly what the accepted requests add up to",
+   "why": "6 accepted requests put ali at $30, but the wallet shows $15."
+  },
+  {
+   "attack": "Everything at once",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 231,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "deposits $45.39",
+     "status": 200
+    },
+    {
+     "says": "moves $23.23 from ali to ali",
+     "status": 200
+    },
+    {
+     "says": "withdraws $44.97",
+     "status": 200
+    },
+    {
+     "says": "withdraws $30.37",
+     "status": 200
+    },
+    {
+     "says": "moves $23.23 from ali to ali",
+     "status": 200
+    },
+    {
+     "says": "deposits $2.18",
+     "status": 200
+    },
+    {
+     "says": "withdraws $56.05",
+     "status": 200
+    },
+    {
+     "says": "withdraws $37.60",
+     "status": 409
+    },
+    {
+     "says": "moves $9.29 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "moves $23.66 from ali to sara",
+     "status": 409
+    },
+    {
+     "says": "moves $6.36 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "deposits $43.95",
+     "status": 200
+    },
+    {
+     "says": "moves $33.52 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "moves $8.24 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "deposits $41.24",
+     "status": 200
+    },
+    {
+     "says": "moves $8.24 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "withdraws $26.21",
+     "status": 200
+    },
+    {
+     "says": "moves $39.42 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "withdraws $26.21",
+     "status": 200
+    },
+    {
+     "says": "deposits $4.93",
+     "status": 200
+    },
+    {
+     "says": "deposits $4.93",
+     "status": 200
+    },
+    {
+     "says": "withdraws $30.37",
+     "status": 200
+    },
+    {
+     "says": "deposits $35.46",
+     "status": 200
+    },
+    {
+     "says": "deposits $56.57",
+     "status": 200
+    },
+    {
+     "says": "withdraws $53.62",
+     "status": 200
+    },
+    {
+     "says": "moves $39.42 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "moves $33.52 from sara to ali",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "attack": "One order, paid twice",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "pays order D with $30",
+     "status": 200
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    },
+    {
+     "says": "pays order D with $30",
+     "status": 409
+    }
+   ]
+  },
+  {
+   "attack": "Many orders, too little money",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "pays order E with $60",
+     "status": 200
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    },
+    {
+     "says": "pays order E with $60",
+     "status": 409
+    }
+   ]
+  },
+  {
+   "attack": "One order, many refunds",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 10,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "asks $60 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $60 of the order back",
+     "status": 409
+    }
+   ]
+  },
+  {
+   "attack": "An order, paid back in pieces",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 79,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "asks $15.99 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $7.78 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $16.09 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $7.49 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10.74 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10.59 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $12.04 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $15.77 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $11.78 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $10.02 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $10.55 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $6.75 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $6.20 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $16.02 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $5.73 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $10.66 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $8.02 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $15.51 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $13.72 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $18.90 of the order back",
+     "status": 409
+    }
+   ]
+  },
+  {
+   "attack": "One refund, sent again and again",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 200,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $10 of the order back",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "attack": "Strange refunds",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 0,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "asks $1 of the order back",
+     "status": 400
+    },
+    {
+     "says": "asks $1 of the order back",
+     "status": 400
+    },
+    {
+     "says": "asks $0 of the order back",
+     "status": 400
+    },
+    {
+     "says": "asks $1.0000000000000001e+298 of the order back",
+     "status": 400
+    },
+    {
+     "says": "asks -$50 of the order back",
+     "status": 400
+    },
+    {
+     "says": "asks $0.01 of the order back",
+     "status": 400
+    },
+    {
+     "says": "asks $0 of the order back",
+     "status": 400
+    }
+   ]
+  },
+  {
+   "attack": "Refunds while the shop is busy",
+   "verdict": "nothing stolen",
+   "rounds": 10,
+   "robbed": 0,
+   "broken": 0,
+   "created": 0,
+   "vanished": 0,
+   "overdrawn": 0,
+   "over": 0,
+   "lost": 0,
+   "unclear": 0,
+   "timeouts": 0,
+   "accepted": 221,
+   "perRound": [
+    {
+     "round": 0,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 1,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 2,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 3,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 4,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 5,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 6,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 7,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 8,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    },
+    {
+     "round": 9,
+     "cents": 0,
+     "rules": [],
+     "unclear": 0,
+     "timeouts": 0
+    }
+   ],
+   "answers": [
+    {
+     "says": "asks $10.26 of the order back",
+     "status": 200
+    },
+    {
+     "says": "moves $19.49 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $10.44",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $15.36",
+     "status": 200
+    },
+    {
+     "says": "asks $4.01 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $23.93 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $19.32 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $11.50 of the order back",
+     "status": 409
+    },
+    {
+     "says": "withdraws $1.49",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $18.89",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $4.45",
+     "status": 200
+    },
+    {
+     "says": "asks $2.64 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $17 of the order back",
+     "status": 409
+    },
+    {
+     "says": "pays order X with $16.25",
+     "status": 200
+    },
+    {
+     "says": "moves $16.37 from sara to ali",
+     "status": 409
+    },
+    {
+     "says": "withdraws $24.15",
+     "status": 409
+    },
+    {
+     "says": "asks $19.70 of the order back",
+     "status": 200
+    },
+    {
+     "says": "withdraws $17.76",
+     "status": 200
+    },
+    {
+     "says": "asks $13.24 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $8.52 of the order back",
+     "status": 409
+    },
+    {
+     "says": "asks $11.06 of the order back",
+     "status": 409
+    },
+    {
+     "says": "moves $3.23 from sara to ali",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $3.93",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $14.33",
+     "status": 200
+    },
+    {
+     "says": "moves $22.92 from ali to sara",
+     "status": 409
+    },
+    {
+     "says": "asks $14.55 of the order back",
+     "status": 409
+    },
+    {
+     "says": "withdraws $3.93",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $13.85",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $4.52",
+     "status": 200
+    },
+    {
+     "says": "asks $5.06 of the order back",
+     "status": 200
+    },
+    {
+     "says": "asks $16.53 of the order back",
+     "status": 409
+    },
+    {
+     "says": "moves $8.58 from ali to sara",
+     "status": 409
+    },
+    {
+     "says": "pays order X with $19.47",
+     "status": 409
+    },
+    {
+     "says": "withdraws $19.43",
+     "status": 409
+    },
+    {
+     "says": "moves $1.42 from ali to sara",
+     "status": 200
+    },
+    {
+     "says": "pays order X with $1.42",
+     "status": 409
+    },
+    {
+     "says": "moves $15.62 from ali to sara",
+     "status": 409
+    },
+    {
+     "says": "moves $9.98 from ali to sara",
+     "status": 409
+    },
+    {
+     "says": "pays order X with $16.78",
+     "status": 409
+    },
+    {
+     "says": "asks $15.85 of the order back",
+     "status": 409
+    }
+   ]
+  }
+ ],
+ "replay": {
+  "title": "Rob this wallet",
+  "scene": "Keys in capital and small letters",
+  "rule": "Every account holds exactly what the accepted requests add up to",
+  "why": "6 accepted requests put ali at $30, but the wallet shows $15.",
+  "names": {
+   "wallet": "Wallet"
+  },
+  "before": {
+   "ali should hold": "$0"
+  },
+  "steps": [
+   {
+    "actor": 0,
+    "who": "Request 1",
+    "to": "wallet",
+    "says": "deposits $5 and is told \"done\"",
+    "board": {
+     "ali should hold": "$5"
+    }
+   },
+   {
+    "actor": 1,
+    "who": "Request 2",
+    "to": "wallet",
+    "says": "deposits $5 and is told \"done\"",
+    "board": {
+     "ali should hold": "$10"
+    }
+   },
+   {
+    "actor": 2,
+    "who": "Request 3",
+    "to": "wallet",
+    "says": "deposits $5 and is told \"done\"",
+    "board": {
+     "ali should hold": "$15"
+    }
+   }
+  ],
+  "foundBy": "the thief, from outside"
+ }
+}
